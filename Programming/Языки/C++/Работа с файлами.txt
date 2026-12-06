@@ -1,0 +1,70 @@
+Работа с файлами
+   Для работы с файлами в основном используют библиотеку fstream
+      Функции там довольно простые если понять их. Там можно редактировать и читать, но больше ничего нельзя делать
+      Для изменения/создания и последующего изменения используется ofstream, для обычного чтения используется ifstream
+      
+      Вот пример с ifstream:
+      
+      std::ifstream file("/sdcard/Download/TextT");
+      if (!file.is_open()) {
+         std::cerr << "Файл не удалось открыть"; 
+         return 1; // это если в main
+      } // если не открылся, то скорее всего нету прав
+      
+      std::string line;
+      while (std::getline(in, line)) {
+          std::cout << line << "\n";
+       }
+       file.close(); // это необязательно, ведь он автоматически закроется
+      
+      Дела с ofstream другие и там немного отличается
+      
+      std::ofstream file("/sdcard/Download/TexT");
+      // содержимое в файле сбрасывается
+      file << "Новое содержимое в файле\n"; // теперь содержимое файла такое
+      file << 40 << " " << 3.14 << std::endl; // к предыдущему содержимому добавляется это
+      file.close(); // это тоже необязательно
+      
+      
+   Однако есть и другие библиотеки для работы с файлами. Более новая называется filesystem (#include <filesystem>)
+   Она работает при версии выше C++ 17
+      Вот как выглядит пример скрипта (просто получить информацию):
+      
+      namespace fs = std::filesystem; // чтобы вечно не писать std::filesystem
+      int main() {
+         fs::path p = fs::path("/sdcard/Download/TextT");
+         // а также можно сделать так: fs::path("sdcard") / "Download" / "TextT"
+
+         std::cout << "Путь: " << p << '\n'; // /sdcard/Download/TextT
+         std::cout << "Имя файла: " << p.filename() << '\n';       // TextT
+         std::cout << "Имя без расширения: " << p.stem() << '\n'; // TextT
+         std::cout << "Расширение: " << p.extension() << '\n';    // в этом случае ничего не выведет
+         std::cout << "Родитель: " << p.parent_path() << '\n';      // /sdcard/Download
+       }
+       
+       А вот что ещё можно сделать с fs:
+       
+       fs::exists(target) – существует ли вообще такой путь
+       fs::is_regular_file(target) – является ли путь обычным файлом 
+       fs::is_directory(target) – является ли путь папкой
+       fs::create_directory(path) – создаёт новую папку
+       fs::create_directories(path) – создаёт всю цепочку вложенных каталогов (аналог mkdir -p)
+       fs::rename(from, to) – переименовывает путь из from в to
+       fs::remove(path) – удаляет файл или пустой заголовок
+       fs::remove_all(folder_path) – удаляет все файлы из папки и саму папку
+       fs::file_size(file_path) – получает размер файла в байтах
+       fs::copy(target, to_folder, fs::copy_options options) – копирует файлы и папки (поведение при совпадении имён задаётся через fs::copy_options)
+       fs::current_path() – возвращает текущую рабочую строку
+       fs::equivalent(path1, path2) – проверяет является ли два пути схожи содержимым
+       fs::space() – возвращает структуру fs::space_info с информацией о диске (capacity — общий объем, free — свободно, available — доступно пользователю. Это всё в байтах)
+       
+       По умолчанию большинство функций std::filesystem при ошибке бросают исключение fs::filesystem_error
+       Если нужен контроль ошибок без исключений, передайте последним аргументом std::error_code
+       
+       std::error_code ec;
+       bool created = fs::create_directories("/root/forbidden_dir", ec);
+       if (ec) {
+         std::cout << "Ошибка: " << ec.message() << '\n';
+       }
+       
+       
