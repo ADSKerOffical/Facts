@@ -1,0 +1,17 @@
+string
+   string – это встроенный модуль стандартной библиотеки, который даёт готовые наборы символов (константы), шаблоны строк (Template) и базовый класс кастомного форматирования (Formatter)
+   Важный нюанс: большинство операций вроде split(), replace(), strip() или upper() живут не в string, а прямо в методах типа str. Из-за этого преимущественно здесь только константы
+   Функционал:
+   
+   Константы:
+      string.ascii_letters — все латинские буквы (ascii_lowercase + ascii_uppercase)
+      string.ascii_lowercase — строчные латинские a–z
+      string.ascii_uppercase — заглавные латинские A–Z
+      string.digits — цифры 0–9
+      string.hexdigits — шестнадцатеричные цифры 0–9a-fA-F
+      string.octdigits — восьмеричные цифры 0–7
+      string.punctuation — символы пунктуации
+      string.printable — печатаемые символы (буквы, цифры, пунктуация, пробельные)
+      string.whitespace — пробельные символы (пробел, \t, \n, \r, \x0b, \x0c)
+      
+   string.capwords(s, sep=None) — разбивает строку по разделителю, делает capitalize() для каждого куска и склеивает обратно
