@@ -1,0 +1,31 @@
+zlib
+   zlib – это модуль стандартной библиотеки Python (обёртка над C-библиотекой zlib), который сжимает и распаковывает данные по алгоритму DEFLATE, а также считает контрольные суммы
+   На нём строятся более высокоуровневые вещи вроде gzip и ZIP_DEFLATED в zipfile. Для ошибок используется исключение zlib.error
+   В самом модуле функций немного (остальное — методы объектов сжатия/распаковки и константы вроде Z_BEST_COMPRESSION, MAX_WBITS, ZLIB_VERSION и т.д)
+   
+   Функционал:
+      zlib.adler32(data[, value]) — вычисляет 32-битную контрольную сумму Adler-32
+      
+      zlib.crc32(data[, value]) — вычисляет 32-битную контрольную сумму CRC-32
+      
+      zlib.compress(data, level=-1, wbits=MAX_WBITS) — сжимает байтовую строку в bytes
+      
+      zlib.decompress(data, wbits=MAX_WBITS, bufsize=DEF_BUF_SIZE) — распаковывает сжатые данные обратно в bytes
+      
+      zlib.compressobj(level=..., method=DEFLATED, wbits=..., memLevel=..., strategy=..., zdict=...) — создаёт потоковый компрессор (методы compress(), flush(), copy())
+      
+      zlib.decompressobj(wbits=..., zdict=...) — создаёт потоковый декомпрессор (методы decompress(), flush(), copy(), атрибуты вроде eof, unused_data)
+      
+   Пример скрипта:
+import zlib
+
+text = "hello zlib " * 50
+raw = text.encode("utf-8")
+
+compressed = zlib.compress(raw, level=zlib.Z_BEST_COMPRESSION)
+restored = zlib.decompress(compressed).decode("utf-8")
+
+print("До:", len(raw), "После:", len(compressed))
+print("CRC32:", zlib.crc32(raw))
+print("Adler32:", zlib.adler32(raw))
+assert restored == text # если оно истинно, код идёт дальше; если ложно — выбрасывает исключение AssertionError и останавливает выполнение
