@@ -1,0 +1,39 @@
+json
+   json – это встроенный модуль стандартной библиотеки Python для кодирования (сериализации) объектов Python в текст формата JSON и декодирования (десериализации) JSON обратно в структуры Python
+   Чаще всего его используют для ответов API, конфигов, логов и обмена данными между языками (включая Lua/Luau и веб-сервисы)
+   В самом модуле публичных функций немного — их всего четыре
+   
+   Функции:
+      json.dump(obj, fp, ...) — сериализует obj в JSON и сразу пишет в файловый объект fp
+      
+      json.dumps(obj, ...) — сериализует obj в JSON-строку (str)
+      
+      json.load(fp, ...) — читает JSON из файлового объекта fp и превращает в объект Python
+      
+      json.loads(s, ...) — парсит JSON-строку s в объект Python
+   
+   Пример скрипта:
+import json
+
+data = {
+    "tool": "parser",
+    "ports": [80, 443],
+    "enabled": True,
+    "note": None,
+}
+
+# В строку (с отступами и кириллицей без \uXXXX)
+text = json.dumps(data, indent=2, ensure_ascii=False)
+print(text)
+
+# В файл
+with open("config.json", "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=2, ensure_ascii=False)
+
+# Из файла обратно
+with open("config.json", "r", encoding="utf-8") as f:
+    loaded = json.load(f)
+
+# Из строки обратно
+parsed = json.loads(text)
+assert loaded == parsed == data
