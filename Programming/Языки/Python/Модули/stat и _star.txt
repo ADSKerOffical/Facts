@@ -1,0 +1,72 @@
+stat и _stat
+   stat – встроенный модуль, который предназначен для разбора, интерпретации и анализа битовых масок (прав доступа и типов файлов), которые возвращаются системными вызовами и функциями вроде os.stat(), os.lstat() или os.fstat()
+   Низкоуровневый модуль _stat — это встроенный C-модуль (библиотека на Си), который содержит сырые константы и базовые методы компиляции. Сам stat написан на чистом Python, импортирует всё из _stat и предоставляет более удобный высокоуровневый интерфейс
+   
+   Функционал stat:
+      stat.S_ISREG(mode) — True, если это обычный файл
+      
+      stat.S_ISDIR(mode) — True, если это директория
+      
+      stat.S_ISLNK(mode) — True, если это символическая ссылка
+      
+      stat.S_ISSOCK(mode) — True, если это сокет
+      
+      stat.S_ISFIFO(mode) — True, если это FIFO (именованный канал)
+      
+      stat.S_ISBLK(mode) — True, если это блочное устройство
+      
+      stat.S_ISCHR(mode) — True, если это символьное устройство
+      
+      stat.S_ISDOOR(mode) — True, если это дверь (специфично для Solaris/Illumos)
+      
+      stat.S_ISPORT(mode) — True, если это порт событий (специфично для Solaris/Illumos)
+      
+      stat.S_ISWHT(mode) — True, если это whiteout-файл (специфично для BSD)
+      
+      stat.S_IMODE(mode) — выделяет из st_mode только ту часть битов, которая отвечает за права доступа (права chmod вроде 0o755, включая флаги SUID/SGID/sticky-bit)
+      
+      stat.S_IFMT(mode) — выделяет из st_mode только ту часть битов, которая описывает тип файла (для использования в конструкциях switch или сравнения напрямую)
+      
+      stat.filemode(mode) — конвертирует числовое значение st_mode в привычную строку прав доступа формата Unix, например -rwxr-xr-x или drwxrwxrwx
+   
+   Пример скрипта:
+import os
+import stat
+
+# Укажи путь к проверяемому объекту (замени на нужный тебе файл или директорию)
+path = "."
+
+try:
+    # Получает структуру stat_result через модуль os
+    info = os.stat(path)
+    mode = info.st_mode
+
+    print(f"Анализ пути: '{path}'")
+    print("-" * 40)
+
+    # 1. Проверяет тип объекта при помощи функций S_IS*
+    if stat.S_ISDIR(mode):
+        print("Тип: Это директория")
+    elif stat.S_ISREG(mode):
+        print("Тип: Это обычный файл")
+    elif stat.S_ISLNK(mode):
+        print("Тип: Это символическая ссылка")
+    else:
+        print("Тип: Другой тип файла (событие/устройство/сокет)")
+
+    # 2. Переводит маску режима в строку Unix-формата (-rwxr-xr-x)
+    human_readable_mode = stat.filemode(mode)
+    print(f"Строка прав доступа: {human_readable_mode}")
+
+    # 3. Извлекает числовое представление прав (в восьмеричной системе)
+    clean_permissions = stat.S_IMODE(mode)
+    print(f"Восьмеричные права (chmod): {oct(clean_permissions)}")
+
+    # 4. Пример проверки конкретного права доступа (например, права на запись для владельца)
+    if mode & stat.S_IWUSR:
+        print("Владелец имеет права на запись: Да")
+    else:
+        print("Владелец имеет права на запись: Нет")
+
+except FileNotFoundError:
+    print(f"Ошибка: Путь '{path}' не найден.")
