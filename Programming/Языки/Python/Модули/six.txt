@@ -1,0 +1,38 @@
+six
+   six – это библиотека для обеспечения совместимости между Python 2 и Python 3
+   Она была создана для того, чтобы разработчики могли писать код, который без изменений работает на обеих версиях интерпретатора. Название происходит от простого уравнения: 2 × 3 = 6
+   Функции:
+   
+   six.string_types — кортеж типов для проверки, является ли объект строкой (basestring в Python 2, str в Python 3)
+   
+   six.text_type — тип для текстовых (Unicode) строк (unicode в Python 2, str в Python 3)
+   
+   six.binary_type — тип для байтовых строк (str в Python 2, bytes в Python 3)
+   
+   six.integer_types — кортеж целочисленных типов ((int, long) в Python 2, (int,) в Python 3)
+   
+   six.PY2 – это Python 2 или нет
+   
+   six.PY3 – это Python 3 или нет
+   
+   six.print_(*args, **kwargs) — замена инструкции print из Python 2 на функцию print() из Python 3
+   
+   six.exec_(code, globals=None, locals=None) — универсальное выполнение динамического кода (убирает разницу в синтаксисе exec)
+   
+   six.raise_from(exc, from_exc) — эмуляция цепочек исключений (raise exc from from_exc), появившихся в Python 3
+   
+   six.with_metaclass(meta, *bases) — синтаксически независимый способ создания класса с метаклассом (в Python 2 использовалось __metaclass__, в Python 3 — class MyClass(metaclass=Meta))
+   
+   six.ensure_text(s) / six.ensure_binary(s) — гарантированное приведение строки к текстовому или байтовому виду
+   
+   six.iteritems(d) — заменяет d.iteritems() (Py2) и d.items() (Py3)
+   
+   six.iterkeys(d) — заменяет d.iterkeys() (Py2) и d.keys() (Py3)
+   
+   six.itervalues(d) — заменяет d.itervalues() (Py2) и d.values() (Py3)
+   
+   Также есть псевдо-модуль six.moves . Это пространство имен, объединяющее перемещенные модули
+   Например:
+      six.moves.urllib.request — автоматически выберет urllib2 (Py2) или urllib.request (Py3)
+      six.moves.input — вызовет raw_input() (Py2) или input() (Py3)
+      six.moves.range — использует эффективный xrange() (Py2) или range() (Py3)
