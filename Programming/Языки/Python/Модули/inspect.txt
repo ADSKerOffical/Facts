@@ -1,0 +1,50 @@
+inspect 
+   inspect – это стандартный модуль Python для интроспекции «живых» объектов во время выполнения: модулей, классов, функций, методов, генераторов, фреймов, объектов кода и трассировок
+   На практике его используют для отладки, логирования, автодокументации, DI-контейнеров, фреймворков и анализа кода
+   Функционал (их очень много):
+   
+   Проверка типов (is*): ismodule, isclass, ismethod, isfunction, isgeneratorfunction, isgenerator, iscoroutinefunction, iscoroutine, isasyncgenfunction, isasyncgen, isawaitable, ismethoddescriptor, isdatadescriptor, isgetsetdescriptor, ismemberdescriptor, isabstract, isroutine, isframe, istraceback, iscode, isbuiltin, isoftware и др
+   
+   Члены объектов и иерархия: getmembers, getmembers_static, getclasstree, getmro, getattributes, getattr_static, classify_decls (и сопутствующие классы вроде Attribute)
+   
+   Исходный код и документация: getdoc, cleandoc, getcomments, getfile, getsourcefile, getsourcelines, getsource, findsource, getmodule
+   
+   Сигнатуры и аргументы: signature, Signature, Parameter, BoundArguments, getfullargspec, getcallargs (устаревшие/исторические: getargspec, getargvalues, formatargvalues)
+   
+   Стек интерпретатора и фреймы: getframeinfo, getouterframes, getinnerframes, currentframe, stack, trace, getattr_static / FrameInfo, Traceback
+   
+   Генераторы, корутины и асинхронность: getgeneratorstate, getgeneratorlocals, getcoroutinestate, getcoroutinelocals, getasyncgenstate, getasyncgenlocals
+   
+   Пример скрипта:
+      import inspect
+
+    def calc(a: int, b: int = 2, *, scale: float = 1.0) -> float:
+        # Складывает a и b и умножает на scale 
+        return (a + b) * scale
+
+    def who_called_me() -> str:
+       frame = inspect.currentframe()
+       caller = frame.f_back if frame else None
+       return caller.f_code.co_name if caller else "<unknown>"
+
+    def main() -> None:
+       # 1. Сигнатура и параметры
+       sig = inspect.signature(calc)
+       print("Signature:", sig)
+       for name, param in sig.parameters.items():
+           print(f"  param {name}: kind={param.kind.name}, default={param.default}, ann={param.annotation}")
+
+       # 2. Исходный код и docstring
+       print("Doc:", inspect.getdoc(calc))
+       print("Source:\n" + inspect.getsource(calc))
+
+       # 3. Имя вызывающей функции через стек фреймов
+       print("Caller:", who_called_me())
+
+       # 4. Вообще ВСЕ функции в текущем модуле inspect 
+       all_funcs = [
+           name for name, obj in inspect.getmembers(inspect, inspect.isroutine)
+           if not name.startswith("_")
+       ]
+       print(f"Total routines in inspect ({len(all_funcs)}):", ", ".join(all_funcs))
+    main()
