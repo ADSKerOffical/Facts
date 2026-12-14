@@ -1,0 +1,52 @@
+tomllib
+   tomllib – это встроенная библиотека Python (начиная с версии 3.11), предназначенная ИСКЛЮЧИТЕЛЬНО для парсинга (чтения) файлов и строк в формате TOML
+   Этот формат часто используется для конфигурационных файлов (например, pyproject.toml). Модуль спроектирован так, чтобы быть быстрым и строго соответствовать спецификации TOML v1.0.0
+   Поскольку модуль узкоспециализированный, его публичный интерфейс крайне минималистичен и состоит всего из двух функций и одного исключения
+   
+   Функционал:
+      tomllib.load(fp, /, *, parse_float=float) – читает TOML-документ из бинарного файла (или файлоподобного объекта) и преобразует его в Python-словарь (dict)
+         Файл обязательно должен быть открыт в бинарном режиме ("rb"). Аргумент parse_float позволяет изменить логику обработки чисел с плавающей точкой (например, передать decimal.Decimal)
+      
+      tomllib.loads(s, /, *, parse_float=float) – читает TOML-документ из обычной строки (str) и преобразует его в Python-словарь
+      
+      tomllib.TOMLDecodeError – исключение (ошибка), которое вызывается, если переданная строка или файл не являются валидным TOML-документом (например, синтаксическая ошибка). Наследуется от ValueError
+      
+   Пример скрипта:
+import tomllib
+
+# 1. Пример использования tomllib.load() для чтения из файла
+try:
+    # Важно: файл открывается в режиме "rb" (бинарное чтение)
+    with open("config.toml", "rb") as f:
+        config_data = tomllib.load(f)
+        
+    print("--- Данные из файла ---")
+    print(f"Хост: {config_data['server']['host']}")
+    print(f"Порт: {config_data['server']['port']}")
+    print(f"Список пользователей: {config_data['database']['users']}")
+
+except FileNotFoundError:
+    print("Файл config.toml не найден. Создайте его для проверки.")
+except tomllib.TOMLDecodeError as e:
+    print(f"Ошибка синтаксиса в TOML-файле: {e}")
+
+print("\n" + "="*30 + "\n")
+
+
+# 2. Пример использования tomllib.loads() для чтения из строки
+toml_string = """
+[project]
+name = "MyCustomLibrary"
+version = "1.0.0"
+keywords = ["cpp", "lua", "python"]
+"""
+
+try:
+    string_data = tomllib.loads(toml_string)
+    
+    print("--- Данные из строки ---")
+    print(f"Имя проекта: {string_data['project']['name']}")
+    print(f"Ключевые слова: {string_data['project']['keywords']}")
+
+except tomllib.TOMLDecodeError as e:
+    print(f"Ошибка синтаксиса в строке TOML: {e}")
