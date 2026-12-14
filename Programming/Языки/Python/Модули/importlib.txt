@@ -1,0 +1,75 @@
+importlib
+   importlib – это встроенный модуль Python, предоставляющий программный интерфейс для управления системой импорта
+   Главная задача модуля — дать разработчику полный контроль над тем, как Python ищет, загружает и обрабатывает модули
+   
+   Функционал:
+      importlib.import_module(name, package=None) – самая используемая функция. Программно импортирует модуль по его имени (строке). Если имя относительное (начинается с точки), нужно передать аргумент package для указания контекста
+      
+      importlib.reload(module) – перезагружает ранее импортированный модуль. Полезно, если вы внесли изменения в .py файл и хотите обновить его в памяти без перезапуска скрипта
+      
+      importlib.__import__(name, globals=None, locals=None, fromlist=(), level=0): Низкоуровневый системный аналог встроенной функции __import__(). В прикладном коде использовать её не рекомендуется (лучше брать import_module)
+      
+      importlib.find_spec(name, package=None) – ищет спецификацию модуля (ModuleSpec) по его имени, не импортируя его
+      
+      importlib.module_from_spec(spec) – создает новый объект модуля на основе переданной спецификации spec (но еще не выполняет его код)
+      
+      importlib.spec_from_file_location(name, location, *, loader=None, submodule_search_locations=None) – строит спецификацию для модуля, зная точный абсолютный путь к файлу на диске
+      
+      importlib.spec_from_loader(name, loader, *, origin=None, is_package=False) – строит спецификацию на основе кастомного загрузчика
+      
+      importlib.resolve_name(name, package) – вычисляет абсолютное имя модуля для относительного импорта
+      
+      importlib.files(package) – возвращает объект Traversable, позволяющий работать с файлами внутри пакета как с путями pathlib.Path
+      
+      importlib.as_file(path) – контекстный менеджер, гарантирующий, что ресурс из пакета представлен в виде реального файла на диске
+      
+      importlib.distribution(distribution_name) – возвращает объект дистрибутива пакета
+      
+      importlib.distributions() – возвращает итератор по всем установленным в системе пакетам
+      
+      importlib.metadata(distribution_name) – возвращает заголовки метаданных пакета (версия, автор, лицензия)
+      
+      importlib.version(distribution_name) – быстро возвращает строку с текущей версией пакета
+      
+      importlib.entry_points() – возвращает точки входа (скрипты автоматического запуска), зарегистрированные пакетами
+      
+      importlib.requires(distribution_name) – возвращает список зависимостей пакета
+      
+      importlib.files(distribution_name) – возвращает список всех файлов, установленных этим пакетом
+      
+   Пример скрипта:
+import importlib
+import importlib.util
+import os
+
+# --- Пример 1: Импорт стандартного модуля по текстовому имени ---
+module_name = "math"
+
+# Аналог обычной строчки: import math
+math_module = importlib.import_module(module_name)
+# Теперь можем вызывать любые функции этого модуля
+print(f"Косинус нуля: {math_module.cos(0)}")  # Выведет: 1.0
+
+# --- Пример 2: Импорт файла .py по абсолютному пути (вне sys.path) ---
+# Создадим временный файл скрипта для демонстрации
+temp_file_path = os.path.abspath("my_secret_plugin.py")
+with open(temp_file_path, "w", encoding="utf-8") as f:
+    f.write("def custom_hello(name):\n    return f'Привет, {name}! Этот код загружен из файла.'\n")
+
+try:
+    # 1. Находим спецификацию модуля по пути к файлу
+    spec = importlib.util.spec_from_file_location("secret_plugin", temp_file_path)
+    if spec is not None:
+        # 2. Создаем пустой объект модуля на базе спецификации
+        plugin = importlib.util.module_from_spec(spec)
+        
+        # 3. Выполняем код файла внутри созданного модуля (загрузка в память)
+        spec.loader.exec_module(plugin)
+        
+        # Модуль готов к работе!
+        result = plugin.custom_hello("Программист")
+        print(result)  # Выведет: Привет, Программист! Этот код загружен из файла.
+finally:
+    # Удаляем временный файл за собой
+    if os.path.exists(temp_file_path):
+        os.remove(temp_file_path)
