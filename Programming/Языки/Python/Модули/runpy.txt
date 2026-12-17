@@ -1,0 +1,32 @@
+runpy
+   runpy – модуль, который находит и запускает модули, пакеты или скрипты без обычного импорта API
+   Именно на нём работает флаг python -m
+   
+   Функционал:
+      runpy.run_module(mod_name, init_globals=None, run_name=None, alter_sys=False) — находит и запускает модуль или пакет по имени (включая pkg.__main__ для пакетов), возвращает словарь globals
+      
+      runpy.run_path(path_name, init_globals=None, run_name=None) — запускает код по пути к файлу, директории, zip-архиву или другому элементу sys.path, возвращает словарь globals
+      
+      runpy._get_module_details(mod_name, error=ImportError) – низкоуровневый резолвер. Через importlib.util.find_spec ищет спецификацию модуля (ModuleSpec). Если mod_name оказывается пакетом (у него есть submodule_search_locations), функция автоматически ищет внутри него подмодуль <mod_name>.__main__. Возвращает кортеж (mod_name, spec, code)
+      
+      runpy._get_code_from_file(run_name, fname) – читает байт-код или исходный текст файла напрямую через pkgutil.read_code / io.open_code и компилирует его через встроенную compile(code, fname, 'exec'), возвращая объект кода (code object) и реальный путь
+      
+      runpy._run_module_as_main(mod_name, alter_argv=True) – точка входа, которую вызывает сам интерпретатор CPython на уровне C (в Modules/main.c), когда ты запускаешь в терминале python -m <имя_модуля>
+   
+   Пример скрипта:
+import runpy
+import sys
+
+# 1. Запуск модуля как через `python -m http.server --help` (с подменой sys.argv и sys.path)
+old_argv = sys.argv[:]
+try:
+    sys.argv = ["http.server", "--help"]
+    runpy.run_module("http.server", run_name="__main__", alter_sys=True)
+except SystemExit:
+    pass
+finally:
+    sys.argv = old_argv
+
+# 2. Запуск локального скрипта и чтение его глобальных переменных
+ns = runpy.run_path("worker.py", init_globals={"MODE": "fast"}, run_name="worker_job")
+print("Экспортированная константа из worker.py:", ns.get("RESULT"))
