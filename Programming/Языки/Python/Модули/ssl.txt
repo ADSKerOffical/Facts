@@ -1,0 +1,79 @@
+ssl
+   ssl – встроенная обёртка над библиотекой OpenSSL, которая обеспечивает шифрование сетевых соединений (TLS/SSL) и проверку подлинности серверов и клиентов через сертификаты
+   Он превращает обычные «сырые» сокеты (socket) в защищённые каналы связи (например, превращает HTTP в HTTPS)
+   
+   Функционал:
+      ssl.create_default_context(purpose=Purpose.SERVER_AUTH) — главная функция. Создает контекст с безопасными настройками по умолчанию (современные протоколы, проверка сертификатов и имени хоста)
+         Методы у SSLContext:
+            send(bytes[, flags]) — пытается отправить байты и возвращает int: сколько байтов реально поместилось в буфер отправки в этот вызов. Может отправить меньше длины буфера (частичная отправка), поэтому в надёжном коде его обычно заворачивают в цикл или используют sendall
+
+            sendall(bytes[, flags]) — шлёт весь буфер целиком, внутри многократно доотправляя остатки до тех пор, пока не уйдут все байты или не вылетит исключение. При успехе возвращает None
+
+            recv(bufsize[, flags]) — читает до bufsize байтов из приёмного буфера и возвращает bytes. Вернуть меньше bufsize — норма (данные ещё не доехали или пришли порциями). Пустой b"" для TCP означает, что вторая сторона корректно закрыла соединение
+
+            close() – закрывает сокет
+
+            do_handshake() — вручную запускает TLS-рукопожатие (обычно вызывается автоматически при connect)
+
+            getpeercert() — возвращает словарь с данными сертификата удаленного сервера (кому выдан, кем, срок действия)
+
+            cipher() — возвращает кортеж с информацией о текущем шифре, версии протокола и длине ключа
+
+            version() — возвращает строку с версией согласованного протокола (например, 'TLSv1.3')
+
+            selected_alpn_protocol() — показывает протокол прикладного уровня, выбранный через ALPN (например, 'h2' для HTTP/2)
+      
+      ssl.SSLContext(protocol) — ручное создание контекста (обычно передают ssl.PROTOCOL_TLS_CLIENT или ssl.PROTOCOL_TLS_SERVER)
+   
+      context.wrap_socket(sock, server_hostname=...) — оборачивает обычный сокет в защищенный SSLSocket
+      
+      context.load_cert_chain(certfile, keyfile) — загружает публичный сертификат и приватный ключ (нужно для сервера или взаимной аутентификации mTLS)
+      
+      context.load_verify_locations(cafile=..., capath=...) — указывает доверенные корневые сертификаты (CA), по которым проверяется собеседник
+      
+      context.set_ciphers(ciphers) — задает список разрешенных алгоритмов шифрования
+   
+      ssl.cert_store_stats() / get_ca_certs(binary_form=False) — диагностика загруженных в контекст CA-сертификатов (статистика и список сертификатов)
+   
+      ssl.session_stats() — статистика кэша TLS-сессий (хиты, промахи, таймауты)
+   
+      ssl.get_server_certificate(addr) — скачивает публичный сертификат сервера по адресу (host, port) в формате PEM без полной настройки контекста
+      
+      ssl.RAND_bytes(n) — генерирует криптографически стойкие случайные байты
+      
+      ssl.CERT_NONE / ssl.CERT_OPTIONAL / ssl.CERT_REQUIRED — режимы проверки сертификата для context.verify_mode
+   
+   Пример скрипта:
+import socket
+import ssl
+
+hostname = "example.com"
+port = 443
+
+# 1. Создаем безопасный контекст по умолчанию
+context = ssl.create_default_context()
+context.set_alpn_protocols(["http/1.1"])
+
+# 2. Создаем обычный TCP-сокет и оборачиваем его в SSL
+with socket.create_connection((hostname, port)) as raw_sock:
+    # server_hostname обязателен для SNI (чтобы сервер знал, какой сертификат отдать)
+    with context.wrap_socket(raw_sock, server_hostname=hostname) as secure_sock:
+        
+        # Информация о соединении
+        print(f"Протокол: {secure_sock.version()}")
+        print(f"Шифр: {secure_sock.cipher()}")
+        
+        # Получаем и читаем сертификат сервера
+        cert = secure_sock.getpeercert()
+        subject = dict(x[0] for x in cert["subject"])
+        print(f"Выдан для: {subject.get('commonName')}")
+        print(f"Действителен до: {cert['notAfter']}\n")
+
+        # 3. Отправляем сырой HTTP-запрос поверх зашифрованного канала
+        request = f"GET / HTTP/1.1\r\nHost: {hostname}\r\nConnection: close\r\n\r\n"
+        secure_sock.sendall(request.encode("utf-8"))
+
+        # Читаем ответ
+        response = secure_sock.recv(1024).decode("utf-8", errors="ignore")
+        print("Начало ответа сервера:")
+        print(response[:250])
