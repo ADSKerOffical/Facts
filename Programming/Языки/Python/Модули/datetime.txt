@@ -1,0 +1,58 @@
+datetime
+   datetime – это встроенный модуль стандартной библиотеки Python для работы с датами, временем, интервалами и часовыми поясами
+   Внутри модуля главное — классы, а функции чаще всего вызываются как их методы
+   
+   Функционал:
+      datetime.date(year, month, day) — календарная дата:
+         today() — текущая дата
+         
+         fromtimestamp(ts) — дата из Unix timestamp
+         
+         weekday() / isoweekday() — день недели (0–6 или 1–7)
+         
+         replace(...) — копия с изменёнными полями
+         
+      datetime.time(hour=0, minute=0, second=0, microsecond=0, tzinfo=None) — время суток без привязки к дате:
+         replace(...) — копия с изменёнными полями
+      
+      datetime.datetime(year, month, day, hour=0, ...) — дата и время вместе:
+         now(tz=None) — текущее время (для UTC лучше datetime.now(timezone.utc); старый utcnow() не рекомендуют)
+         combine(date, time) — собрать объект из даты и времени
+         
+         fromtimestamp(ts, tz=None) и timestamp() — перевод в Unix timestamp и обратно
+         
+         strptime(text, fmt) — распарсить строку в datetime
+         
+         strftime(fmt) — отформатировать datetime в строку
+         
+         date() / time() — вытащить отдельно дату или время
+      
+      datetime.timedelta(days=0, seconds=0, microseconds=0, minutes=0, hours=0, weeks=0) — интервал длительности:
+         total_seconds() — точная длительность в секундах (удобнее days, если есть часы/минуты)
+      
+      datetime.timezone / tzinfo — описание смещения относительно UTC (timezone.utc)
+   
+   Пример скрипта:
+from datetime import datetime, timedelta, timezone
+
+# 1. Текущее время в UTC (aware-объект) и локальный сдвиг (например, UTC+3 для Москвы)
+now_utc = datetime.now(timezone.utc)
+msk_tz = timezone(timedelta(hours=3))
+now_msk = now_utc.astimezone(msk_tz)
+
+print("UTC:", now_utc.strftime("%Y-%m-%d %H:%M:%S %z"))
+print("MSK:", now_msk.strftime("%d.%m.%Y %H:%M"))
+
+# 2. Парсинг строки -> datetime
+deadline = datetime.strptime("2026-12-31 23:59", "%Y-%m-%d %H:%M").replace(tzinfo=msk_tz)
+
+# 3. Арифметика через timedelta
+reminder = deadline - timedelta(hours=2, minutes=30)
+left = deadline - now_msk
+
+print("Напоминание:", reminder.isoformat())
+print("Осталось секунд до дедлайна:", int(left.total_seconds()))
+
+# 4. Timestamp
+ts = int(now_utc.timestamp())
+print("Timestamp:", ts, "-> обратно:", datetime.fromtimestamp(ts, tz=timezone.utc).isoformat())
