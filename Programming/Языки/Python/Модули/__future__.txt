@@ -1,0 +1,50 @@
+__future__
+   __future__ – это стандартный модуль, через который включаются «будущие» изменения синтаксиса или поведения языка до того, как они станут нормой (или чтобы явно зафиксировать их на этапе компиляции)
+   Сам по себе импорт from __future__ import ... выглядит как обычный импорт, но на этапе компиляции он меняет флаги компилятора для текущего файла
+   Из-за этого он должен идти в самом начале файла (допускаются только docstring, комментарии и пустые строки)
+   В модуле нет «обычных функций» — там лежат объекты _Feature (и список имён в __future__.all_feature_names)
+   
+   Функционал:
+      nested_scopes — лексические области видимости (PEP 227; с Python 2.2 по умолчанию)
+      
+      generators — генераторы (PEP 255; с Python 2.3 по умолчанию)
+      
+      division — деление / даёт float, целочисленное — // (PEP 238; с Python 3.0 по умолчанию)
+      
+      absolute_import — абсолютные/явно относительные импорты (PEP 328; с Python 3.0 по умолчанию)
+      
+      with_statement — оператор with (PEP 343; с Python 2.6 по умолчанию)
+      
+      print_function — print() как функция (PEP 3105; с Python 3.0 по умолчанию)
+      
+      unicode_literals — строковые литералы как Unicode (PEP 3112; с Python 3.0 по умолчанию)
+      
+      generator_stop — неперехваченный StopIteration внутри генератора превращается в RuntimeError (PEP 479; с Python 3.7 по умолчанию)
+      
+      annotations — отложенное вычисление аннотаций типов как строк (PEP 563; в актуальных ветках обязательным не стало, дальнейшая судьба завязана на PEP 649 / PEP 749)
+      
+      barry_as_FLUFL — пасхалка (PEP 401): оператор <> вместо != (в основном рассчитана на REPL)
+   
+   Пример скрипта:
+from __future__ import annotations
+import __future__
+
+class Node:
+    def __init__(self, value: int, next_node: Node | None = None) -> None:
+        self.value = value
+        self.next_node = next_node
+
+def inspect_future() -> None:
+    print("Доступные имена флагов:", __future__.all_feature_names)
+    flag = __future__.annotations
+    print(
+        "annotations:",
+        "optional =", flag.getOptionalRelease(),
+        "mandatory =", flag.getMandatoryRelease(),
+        "compiler_flag =", flag.compiler_flag,
+    )
+
+if __name__ == "__main__":
+    head = Node(1, Node(2))
+    print(head.value, head.next_node.value if head.next_node else None)
+    inspect_future()
