@@ -1,0 +1,81 @@
+asyncio
+   asyncio – стандартный модуль для написания асинхронного однопоточного кода с использованием синтаксиса async/await
+   Вместо того чтобы создавать тяжелые системные потоки или блокировать всю программу во время ожидания ответа от сети или диска (I/O-bound задачи), asyncio использует цикл событий (event loop), который переключается между задачами в моменты ожидания
+   
+   Функционал:
+      asyncio.run(coro) — запускает главную корутину, автоматически создает и закрывает цикл событий (точка входа в программу)
+      
+      asyncio.create_task(coro) — оборачивает корутину в объект Task и планирует её немедленное конкурентное выполнение
+      
+      asyncio.gather(*aws) — запускает несколько корутин/задач параллельно и ждет, пока все они завершатся, возвращая список результатов
+      
+      asyncio.sleep(delay) — неблокирующая пауза, которая отдает управление циклу событий на указанное время
+      
+      asyncio.wait_for(aw, timeout) — ждет выполнения задачи не дольше указанного таймаута, иначе отменяет её и вызывает TimeoutError
+      
+      asyncio.shield(aw) — защищает задачу от отмены извне
+      
+      asyncio.to_thread(func, *args) — запускает обычную (блокирующую) синхронную функцию в отдельном потоке, чтобы не замораживать цикл событий
+      
+      asyncio.get_running_loop() — возвращает текущий работающий цикл событий (вызовет RuntimeError, если цикл не запущен)
+         Методы у EventLoop:
+            run_until_complete(future) / run_forever() — ручной запуск цикла (то, что под капотом делает asyncio.run())
+            
+            stop() / close() — остановка и освобождение ресурсов цикла
+            
+            call_soon(callback, *args) — ставит обычную функцию в очередь на выполнение на следующей итерации цикла
+            
+            call_later(delay, callback, *args) — вызывает функцию через delay секунд
+            
+            call_at(when, callback, *args) — вызывает функцию в конкретное время по внутренним часам цикла (loop.time())
+            
+            call_soon_threadsafe(...) — потокобезопасная версия call_soon для взаимодействия из других потоков
+            
+            create_future() — создает низкоуровневый объект asyncio.Future (контейнер для будущего результата, на котором строится Task)
+               Методы у класса:
+                  set_result(res) / set_exception(exc) — ручное завершение Future
+                  
+                  add_done_callback(fn) — привязка функции, которая сработает сразу после завершения Future
+            
+            create_connection(protocol_factory, host, port) — создает низкоуровневое TCP/SSL-соединение на базе классов asyncio.Protocol (работает быстрее высокоуровневых потоков StreamReader/StreamWriter)
+            
+            create_server(...) — запуск низкоуровневого сервера
+            
+            sock_recv(sock, nbytes) / sock_sendall(sock, data) — асинхронная работа напрямую с сырыми сокетами
+            
+            add_reader(fd, callback) / loop.add_writer(fd, callback) — подписка цикла событий на готовность любого файлового дескриптора (epoll / kqueue / IOCP) к чтению или записи
+            
+            run_in_executor(executor, func, *args) — базовый метод для выноса блокирующих вызовов в ThreadPoolExecutor или ProcessPoolExecutor
+       
+      asyncio.new_event_loop() — создает новый экземпляр цикла события
+      
+      asyncio.Queue / Lock / Semaphore / Event — асинхронные примитивы синхронизации (очереди, блокировки, семафоры для ограничения числа одновременных запросов)
+   
+   Пример скрипта:
+import asyncio
+import time
+
+async def fetch_data(url: str, sem: asyncio.Semaphore) -> str:
+    async with sem:  # Ограничиваем число одновременных задач
+        print(f"[Начало] Запрос к {url}")
+        await asyncio.sleep(1.5)  # Имитация сетевой задержки (не блокирует поток)
+        print(f"[Готово] Ответ от {url}")
+        return f"Данные с {url}"
+
+async def main():
+    start = time.perf_counter()
+    urls = [f"https://example.com{i}" for i in range(1, 6)]
+    
+    # Разрешаем максимум 2 одновременных запроса
+    semaphore = asyncio.Semaphore(2)
+    
+    # Создаем задачи и запускаем их конкурентно
+    tasks = [asyncio.create_task(fetch_data(url, semaphore)) for url in urls]
+    results = await asyncio.gather(*tasks)
+    
+    elapsed = time.perf_counter() - start
+    print(f"\nРезультаты: {results}")
+    print(f"Общее время: {elapsed:.2f} сек.") # ~4.5 сек вместо 7.5 сек
+
+if __name__ == "__main__":
+    asyncio.run(main())
