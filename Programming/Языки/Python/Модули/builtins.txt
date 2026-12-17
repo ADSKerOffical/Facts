@@ -1,0 +1,24 @@
+builtins
+   builtins – это встроенный модуль Python, который даёт прямой доступ ко всем базовым идентификаторам языка: функциям, типам, исключениям и константам (print, len, open, int, Exception, True и т.д)
+   Обычно его не импортируют руками — интерпретатор подставляет его автоматически. Явный import builtins нужен, когда вы перекрыли встроенное имя (например, назвали свою функцию open или list), но всё равно хотите вызвать оригинал, либо когда делаете кастомные песочницы/рантаймы
+   Из функционалов там все встроенные функции
+
+   Пример скрипта:
+import builtins
+
+# Перекрываем встроенный print в текущем модуле
+def print(*args, **kwargs):
+    builtins.print("[LOG]", *args, **kwargs)
+
+print("Старт скрипта")
+
+# Проверим, что лежит в builtins и посчитаем функции
+builtin_funcs = [
+    name for name in dir(builtins)
+    if callable(getattr(builtins, name)) and not name.startswith("_")
+]
+print(f"Доступных вызываемых имён: {len(builtin_funcs)}")
+
+# Восстановление оригинального поведения при необходимости
+original_len = builtins.len
+print("Длина списка:", original_len([1, 2, 3]))
