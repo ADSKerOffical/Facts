@@ -1,0 +1,70 @@
+marshal
+   marshal – это встроенный инструмент для сериализации и десериализации внутренних объектов Python в двоичный формат
+   Главным образом он используется самим интерпретатором для чтения и записи скомпилированного байт-кода (.pyc файлы)
+   Этот модуль не предназначен для общего сохранения данных (для этого лучше подходит pickle или json). Он работает быстрее, чем pickle, но поддерживает только базовые типы данных (числа, строки, кортежи, списки, словари и объекты кода) и не гарантирует совместимость между разными версиями Python
+   
+   Функционал:
+      marshal.dump(value, file[, version]) — сериализует объект и записывает его в открытый бинарный файл
+      
+      marshal.load(file) — читает бинарный файл и десериализует его обратно в объект Python
+      
+      marshal.dumps(value[, version]) — сериализует объект и возвращает полученную строку байт (bytes)
+      
+      marshal.loads(bytes) — десериализует строку байт обратно в объект Python
+   
+   Пример скрипта:
+import marshal
+
+# Данные для сериализации (могут содержать базовые типы)
+data_to_save = {
+    "project": "Lua-Python Compiler",
+    "version": 1.2,
+    "settings": [True, False, 256],
+    "meta": ("auth_key", 0xFFA1)
+}
+
+print("--- Сериализация в байты ---")
+# 1. Превращаем объект в строку байт с помощью dumps
+serialized_bytes = marshal.dumps(data_to_save)
+print(f"Тип данных: {type(serialized_bytes)}")
+print(f"Байты: {serialized_bytes}\n")
+
+print("--- Запись и чтение файла ---")
+filename = "data.marshal"
+
+# 2. Записываем объект напрямую в бинарный файл с помощью dump
+with open(filename, "wb") as f:
+    marshal.dump(data_to_save, f)
+print(f"Данные успешно записаны в файл {filename}")
+
+# 3. Читаем объект из бинарного файла с помощью load
+with open(filename, "rb") as f:
+    loaded_data = marshal.load(f)
+
+print("Восстановленные из файла данные:")
+print(loaded_data)
+print(f"Совпадают ли данные: {data_to_save == loaded_data}\n")
+
+print("--- Пример со скомпилированным кодом (Advanced) ---")
+# marshal умеет работать с объектами кода (code objects)
+source_code = """
+def greet(name):
+    return f"Hello, {name} from marshalled code!"
+"""
+
+# Компилируем исходный код в объект кода Python
+compiled_code = compile(source_code, "<string>", "exec")
+
+# Сериализуем объект кода
+marshalled_code = marshal.dumps(compiled_code)
+
+# В другой части программы (или в другом скрипте) десериализуем его
+restored_code = marshal.loads(marshalled_code)
+
+# Выполняем восстановленный код в контексте локальных переменных
+namespace = {}
+exec(restored_code, namespace)
+
+# Вызываем функцию из восстановленного байт-кода
+result = namespace["greet"]("Developer")
+print(result)
