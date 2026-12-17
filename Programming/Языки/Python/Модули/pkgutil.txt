@@ -1,0 +1,44 @@
+pkgutil
+   pkgutil – модуль для работы с пакетами, поиска модулей в файловой системе и загрузки ресурсов из пакетов
+   Он написан на чистом Python (поэтому его нет в sys.builtin_module_names, куда попадают только C-модули, вшитые в сам бинарник интерпретатора, но он всегда доступен «из коробки» в стандартной библиотеке sys.stdlib_module_names
+   
+   Функционал:
+      pkgutil.iter_modules(path=None, prefix='') – возвращает генератор объектов ModuleInfo для всех модулей по указанному пути path (если None — ищет по всему sys.path). Не заходит внутрь подпакетов
+         Методы у класса:
+            module_finder — объект-поисковик (обычно FileFinder), который нашёл этот модуль
+            name — полное или относительное имя модуля (строка, например 'json.decoder')
+            ispkg — булево значение (True, если это пакет с __init__.py, False, если обычный .py или .so файл)
+      
+      pkgutil.walk_packages(path=None, prefix='', onerror=None) – рекурсивно обходит все пакеты и подпакеты, возвращая генератор ModuleInfo
+      
+      pkgutil.get_data(package, resource) – читает файл resource из пакета package и возвращает его содержимое в виде bytes. Работает даже для zip-пакетов
+      
+      pkgutil.extend_path(path, name) – расширяет список путей поиска __path__ для пакета, чтобы объединить его части из разных директорий sys.path
+      
+      pkgutil.resolve_name(name) – преобразует строку вида 'package.module:attr' или 'package.module.attr' в реальный Python-объект
+      
+      pkgutil.get_importer(path_item) – возвращает объект-импортер (finder) для указанного пути файловой системы
+      
+      pkgutil.get_loader(module_name) – находило загрузчик (loader) для модуля. Вместо него используется importlib.util.find_spec()
+      
+      pkgutil.find_loader(full_name) – то же самое, что get_loader, но без импорта родительских пакетов
+   
+   Пример скрипта:
+import json
+import pkgutil
+
+print("--- 1. Поиск всех подмодулей внутри пакета json ---")
+# json.__path__ указывает на директорию, где лежит пакет json
+for info in pkgutil.walk_packages(json.__path__, prefix="json."):
+    kind = "Пакет" if info.ispkg else "Модуль"
+    print(f"[{kind}] {info.name} (нашёл: {type(info.module_finder).__name__})")
+
+print("\n--- 2. Получение объекта по строке ---")
+# Удобно для систем плагинов или конфигов
+func = pkgutil.resolve_name("json:dumps")
+print("Функция:", func)
+print("Результат вызова:", func({"status": "ok", "count": 42}))
+
+print("\n--- 3. Список первых 10 модулей, доступных в sys.path ---")
+all_modules = [m.name for m in pkgutil.iter_modules()]
+print(all_modules[:10])
