@@ -1,0 +1,53 @@
+ast и _ast
+   ast (Abstract Syntax Trees) – модуль, который превращает исходный код Python в дерево узлов (ast.AST), чтобы его можно было читать, анализировать, менять и компилировать обратно в байт-код
+   На нём строят линтеры, анализаторы безопасности, автоформаттеры, макросы и безопасный парсинг литералов
+   Это обычный .py-модуль из стандартной библиотеки, который сам под капотом опирается на встроенный парсер/компилятор (_ast)
+   
+   Функционал:
+      ast.parse(source, filename='<unknown>', mode='exec', ...) — код в дерево AST
+      
+      ast.literal_eval(node_or_string) — безопасно разбирает литералы (числа, строки, списки, кортежи, словари, булевы значения, None), без выполнения произвольного кода
+      
+      ast.dump(node, ...) — текстовое представление дерева
+      
+      ast.get_source_segment(source, node, ...) — кусок исходника под конкретный узел
+      
+      ast.fix_missing_locations(node) — проставляет недостающие lineno и col_offset после ручной сборки узлов
+      
+      ast.copy_location(new_node, old_node) — копирует координаты строки/столбца
+      
+      ast.increment_lineno(node, n=1) — сдвигает номера строк
+      
+      ast.walk(node) — генератор всех узлов в дереве (порядок не гарантирован)
+      
+      ast.iter_fields(node) / iter_child_nodes(node) — итерация по полям и дочерним узлам
+      
+      ast.get_docstring(node, clean=True) — достаёт docstring из модуля/класса/функции
+   
+   Пример скрипта:
+import ast
+
+code = "x * 2 + 10"
+tree = ast.parse(code, mode="eval")
+
+class RewriteX(ast.NodeTransformer):
+    def visit_Name(self, node: ast.Name):
+        # Подменяем имя переменной x на безопасную константу
+        if node.id == "x":
+            new_node = ast.Constant(value=21)
+            return ast.copy_location(new_node, node)
+        return node
+
+# Проверяем, что нет опасных вызовов (например, __import__ или eval)
+for node in ast.walk(tree):
+    if isinstance(node, ast.Call):
+        raise ValueError("Вызовы функций запрещены")
+
+new_tree = RewriteX().visit(tree)
+ast.fix_missing_locations(new_tree)
+
+print("AST:", ast.dump(new_tree))
+print("Код:", ast.unparse(new_tree))
+
+compiled = compile(new_tree, filename="<ast>", mode="eval")
+print("Результат:", eval(compiled, {"__builtins__": {}}, {}))
