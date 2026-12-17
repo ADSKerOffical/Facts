@@ -1,0 +1,69 @@
+operator
+   operator – предоставляет быстрые C-реализации стандартных операторов в виде обычных функций, а также инструменты для извлечения атрибутов, элементов и вызова методов
+   Он нужен там, где требуется передать действие (например, сложение или получение элемента по индексу) как аргумент в другую функцию — например, в map(), filter(), functools.reduce(), sorted() или min()/max(), не создавая медленные lambda-функции
+   
+   Функционал:
+      add(a, b) (+) – обычное сложение 
+      sub(a, b) (-) – обычное вычитание 
+      mul(a, b) (*) – обычное умножение 
+      truediv(a, b) (/) – обычное деление 
+      floordiv(a, b) (//) – целое деление
+      mod(a, b) (%) – остаток деления
+      pow(a, b) (**) – степень
+      matmul(a, b) (@) – замена оператору матричного умножения 
+      neg(a) (-a) – делает число отрицательным
+      pos(a) (+a) – делает число положительным
+      abs(a) – делает число положительным (модуль числа)
+      invert(a) (~a)
+      and_(a, b) (&) – побитовое и
+      or_(a, b) (|) – побитовое или
+      xor(a, b) (^) – побитовый XOR
+      lshift(a, b) (<<) – побитовый сдвиг влево
+      rshift(a, b) (>>) – побитовый сдвиг вправо
+      concat(a, b) — склеивание последовательностей (a + b)
+      contains(a, b) — проверка вхождения (b in a — обрати внимание на порядок аргументов)
+      countOf(a, b) — сколько раз b встречается в a
+      indexOf(a, b) — индекс первого вхождения b в a
+      getitem(a, b) (a[b]), setitem(a, b, c) (a[b] = c), delitem(a, b) (del a[b])
+      length_hint(obj, default=0) — примерная длина объекта (используется внутри интерпретатора для оптимизации памяти)
+      itemgetter(*items) — достаёт элемент(ы) по индексу или ключу
+      attrgetter(*attrs) — достаёт атрибут(ы) объекта (поддерживает вложенность через точку, например 'user.profile.id')
+      methodcaller(name, *args, **kwargs) — вызывает метод объекта с переданными аргументами
+   
+   Пример скрипта:
+from functools import reduce
+import operator
+
+# 1. Быстрая свертка списка без lambda
+nums = [2, 3, 4, 5]
+factorial_like = reduce(operator.mul, nums)  # 2 * 3 * 4 * 5 = 120
+print("Произведение:", factorial_like)
+
+# 2. Сортировка словарей/кортежей через itemgetter (работает быстрее lambda)
+players = [
+    {"name": "Alex", "score": 150, "level": 4},
+    {"name": "Max", "score": 300, "level": 3},
+    {"name": "Bob", "score": 300, "level": 5},
+]
+# Сортируем сначала по score, затем по level
+sorted_players = sorted(players, key=operator.itemgetter("score", "level"), reverse=True)
+print("Топ игроков:", sorted_players)
+
+# 3. Извлечение вложенных атрибутов через attrgetter
+class Stats:
+    def __init__(self, ping):
+        self.ping = ping
+
+class User:
+    def __init__(self, name, ping):
+        self.name = name
+        self.stats = Stats(ping)
+
+users = [User("Alice", 45), User("Charlie", 12), User("Dave", 80)]
+fastest_user = min(users, key=operator.attrgetter("stats.ping"))
+print("Минимальный пинг у:", fastest_user.name)
+
+# 4. Вызов методов для списка строк через methodcaller
+words = ["  python  ", "  luau ", " c++  "]
+clean_words = list(map(operator.methodcaller("strip"), words))
+print("Очищенные строки:", clean_words)
