@@ -1,0 +1,83 @@
+threading и _thread
+   threading – это встроенный модуль Python для многопоточного программирования (высокоуровневая обёртка над _thread). Он позволяет запускать несколько потоков внутри одного процесса с общей памятью
+   Модуль подчиняется GIL (чтобы байткод выполнялся только в одном процессе и заставляет потоки работат по очереди)
+   В стандартной сборке CPython байткод выполняет GIL (один поток в момент времени), но на время ввода-вывода GIL отпускается. Для тяжёлых вычислений на CPU обычно берут multiprocessing, хотя в free-threaded сборках (например, python3.14t без GIL) параллелизм потоков устроен иначе
+   
+   Функционал:
+      threading.active_count() — число живых потоков (включая главный)
+      
+      threading.current_thread() — объект текущего потока
+      
+      threading.main_thread() — объект главного потока
+      
+      threading.enumerate() — список всех активных потоков
+      
+      threading.get_ident() / get_native_id() — идентификатор потока Python / нативный ID ОС
+      
+      threading.excepthook(args) — перехват необработанных исключений в потоках (удобно переопределять для логирования)
+      
+      threading.settrace(func) / setprofile(func) — трассировка и профилирование всех потоков
+      
+      threading.stack_size([size]) — размер стека для новых потоков
+      
+      threading.Thread(target: function, args, name) – создание и запуск потока
+         Методы для этого объекта:
+            start() — запустить поток (вызывает run() в новом потоке; повторно вызвать нельзя)
+            join(timeout=None) — подождать завершения потока (опционально с таймаутом)
+            is_alive() — проверить, выполняется ли ещё поток
+            run() — точка входа потока (переопределяют в подклассе Thread)
+            name – имя потока
+            ident – индефикатор потока
+            native_id – ещё один индефикатор потока
+            daemon – демон-поток — не держит процесс при выходе, задаётся до start()
+      
+      threading.Timer(interval, function, args=None, kwargs=None) — отложенный запуск функции в отдельном потоке
+      
+      threading.Lock() / RLock() — мьютексы для защиты общих данных (в C++ ближе к std::mutex / std::recursive_mutex)
+      
+      threading.Event — сигнал/флаг между потоками (set(), clear(), wait())
+      
+      threading.Condition — ожидание сложного условия с привязкой к блокировке
+      
+      threading.Semaphore / BoundedSemaphore — лимит одновременного доступа
+      
+      threading.Barrier — барьер синхронизации группы потоков
+   
+   Пример скрипта:
+import threading
+import time
+
+lock = threading.Lock()
+stop_event = threading.Event()
+
+def worker(worker_id: int, delay: float) -> None:
+    if stop_event.is_set():
+        return
+    time.sleep(delay)
+    with lock:
+        print(f"[{threading.current_thread().name}] поток {worker_id} готов")
+
+def main() -> None:
+    print("Главный поток:", threading.main_thread().name)
+
+    threads = [
+        threading.Thread(target=worker, args=(i, 0.3 * i), name=f"Worker-{i}")
+        for i in range(1, 4)
+    ]
+
+    timer = threading.Timer(0.2, lambda: print("[Timer] сработал таймер"))
+    timer.start()
+
+    for t in threads:
+        t.start()
+
+    print("Активных потоков сейчас:", threading.active_count())
+
+    for t in threads:
+        t.join()
+
+    timer.join()
+    print("Все потоки завершены. Список:", [t.name for t in threading.enumerate()])
+
+if __name__ == "__main__":
+    main()
