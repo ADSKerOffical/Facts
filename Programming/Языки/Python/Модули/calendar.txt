@@ -1,0 +1,62 @@
+calendar 
+   calendar – модуль, который предназначен для работы с календарями: генерации текстовых и HTML-календарей, вычисления дней недели, проверки високосных годов и получения локализованных названий дней и месяцев
+   
+   Функционал:
+      calendar.isleap(year) — возвращает True, если год високосный
+      
+      calendar.leapdays(y1, y2) — возвращает количество високосных лет в диапазоне [y1, y2) (не включая y2)
+      
+      calendar.weekday(year, month, day) — возвращает день недели (0 — понедельник, 6 — воскресенье)
+      
+      calendar.monthrange(year, month) — возвращает кортеж (день_недели_первого_числа, количество_дней_в_месяце)
+      
+      calendar.timegm(tuple) — обратная функция к time.gmtime(): переводит кортеж времени UTC в Unix timestamp
+   
+      calendar.month(year, month, w=0, l=0) — возвращает многострочную строку с календарем на один месяц
+      
+      calendar.prmonth(year, month, w=0, l=0) — сразу печатает результат month() в консоль
+      
+      calendar.calendar(year, w=2, l=1, c=6, m=3) — возвращает строку с календарем на весь год (m — колонок месяцев)
+      
+      calendar.prcal(year, ...) — сразу печатает календарь на весь год
+      
+      calendar.weekheader(n) — возвращает строку с сокращенными названиями дней недели длиной n символов
+   
+      calendar.setfirstweekday(weekday) / firstweekday() — задает или возвращает первый день недели (по умолчанию 0 — понедельник; можно передать константы calendar.MONDAY, calendar.SUNDAY и т.д.)
+      
+      calendar.day_name / day_abbr — массивы с полными и сокращенными названиями дней недели
+      
+      calendar.month_name / month_abbr — массивы с названиями месяцев (индекс 0 — пустая строка, январь под индексом 1)
+   
+   Пример скрипта:
+import calendar
+import locale
+
+# 1. Базовые проверки
+year = 2026
+month = 12
+print(f"{year} високосный? -> {calendar.isleap(year)}")
+print(f"Високосных лет между 2000 и 2026: {calendar.leapdays(2000, 2026)}")
+
+first_wd, num_days = calendar.monthrange(year, month)
+print(f"В декабре {year} дней: {num_days}, начинается с: {calendar.day_name[first_wd]}\n")
+
+# 2. Текстовый календарь на месяц
+print(calendar.month(year, month))
+
+# 3. Работа с матрицей месяца (полезно для парсинга и логики)
+matrix = calendar.monthcalendar(year, month)
+# Найдем все пятницы в месяце (индекс 4, т.к. 0 = Пн)
+fridays = [week[calendar.FRIDAY] for week in matrix if week[calendar.FRIDAY] != 0]
+print(f"Все пятницы декабря {year}: {fridays}\n")
+
+# 4. Генерация HTML-календаря на русском языке
+try:
+    locale.setlocale(locale.LC_ALL, "ru_RU.UTF-8")
+except locale.Error:
+    pass  # Если локаль не установлена в системе, останется английский
+
+html_cal = calendar.LocaleHTMLCalendar(firstweekday=calendar.MONDAY)
+html_code = html_cal.formatmonth(year, month)
+print("Фрагмент HTML-календаря:")
+print(html_code[:250] + "...")
