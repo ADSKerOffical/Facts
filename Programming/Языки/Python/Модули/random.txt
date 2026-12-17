@@ -1,0 +1,45 @@
+random
+   random – нужен для генерации псевдослучайных чисел, перемешивания коллекций и случайного выбора
+   Важный нюанс: он не встроен в глобальное пространство имён как len() или print(), а лежит в стандартной библиотеке (внутри построен на генераторе Mersenne Twister). Для криптографии, паролей и токенов его не используют – для этого есть secrets
+   
+   Функционал:
+      random.random() — дробное число в интервале [0.0, 1.0)
+      
+      random.uniform(a, b) — дробное число между a и b
+      
+      random.randint(a, b) — целое число от a до b включительно
+      
+      random.randrange(start, stop, step) — целое из шагового диапазона (как range)
+      
+      random.getrandbits(n) — целое из n случайных бит
+      
+      random.choice(seq) — один случайный элемент из непустой последовательности
+      
+      random.choices(population, weights=..., k=...) — k элементов с возвратом и поддержкой весов
+      
+      random.sample(population, k) — k уникальных элементов без возврата
+      
+      random.shuffle(x) — перемешивает список на месте
+   
+      random.seed(a=None) — фиксирует зерно генератора (для воспроизводимости результатов)
+      
+      random.getstate() / setstate(state) — сохранить и восстановить внутреннее состояние генератора
+   
+   Пример скрипта:
+import random
+random.seed(42)  # воспроизводимость
+
+dice = random.randint(1, 6)
+fraction = random.random()
+weight = random.uniform(0.5, 2.5)
+
+players = ["Alice", "Bob", "Charlie", "Dana"]
+captain = random.choice(players)
+pair = random.sample(players, k=2)
+weighted_pick = random.choices(players, weights=[5, 2, 2, 1], k=1)[0]
+
+deck = [1, 2, 3, 4, 5]
+random.shuffle(deck)
+
+print(f"{dice=}, {fraction=:.4f}, {weight=:.2f}")
+print(f"{captain=}, {pair=}, {weighted_pick=}, {deck=}")
