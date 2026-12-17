@@ -1,0 +1,63 @@
+locale
+   locale – модуль, который позволяет программе адаптировать вывод чисел, валют, дат, времени и сортировку строк под региональные стандарты пользователя
+   Внутренне он является оберткой над стандартной библиотекой языка C (<locale.h>)
+   
+   Функционал:
+      locale.setlocale(category, locale=None) — устанавливает или возвращает текущую локаль для указанной категории. Передача пустой строки "" включает системную локаль пользователя
+         Какие есть категории:
+            LC_ALL — применяет локаль ко всем категориям сразу
+            LC_NUMERIC — форматирование чисел
+            LC_MONETARY — форматирование валют
+            LC_TIME — форматирование дат и времени (влияет на time.strftime и datetime.strftime)
+            LC_COLLATE — правила сравнения и сортировки строк
+            LC_CTYPE — классификация символов (верхний/нижний регистр)
+      
+      locale.getlocale(category=LC_CTYPE) — возвращает кортеж (код_языка, кодировка), например ('ru_RU', 'UTF-8')
+      
+      locale.getencoding() — возвращает текущую кодировку, используемую локалью (добавлено в Python 3.11)
+      
+      locale.normalize(localename) — преобразует название локали в стандартный формат (например, 'ru' → 'ru_RU.UTF-8')
+      
+      locale.format_string(format, val, grouping=False, monetary=False) — форматирует число (как оператор %), но с учетом разделителей текущей локали. Если grouping=True, добавляет разделители тысяч (пробелы или запятые)
+      
+      locale.currency(val, symbol=True, grouping=False, international=False) — форматирует число как денежную сумму (добавляет символ рубля/доллара, нужное число знаков после запятой и разделители)
+      
+      locale.str(float) / atof(string) — конвертирует число с плавающей точкой в строку и обратно с учетом локального разделителя дробной части (например, запятой вместо точки)
+      
+      locale.atoi(string) — преобразует строку с разделителями разрядов в целое число int
+      
+      locale.delocalize(string) — убирает из строкового числа локальные разделители тысяч и заменяет дробную запятую на стандартную точку (удобно перед передачей во float())
+      
+      locale.localeconv() — возвращает словарь со всеми настройками текущей локали (символ валюты, разделитель дробной части, правила группировки цифр и т.д.)
+   
+   Пример скрипта:
+import locale
+from datetime import datetime
+
+# Включаем системную локаль (или задаем явно, например 'ru_RU.UTF-8')
+# На Windows может потребоваться 'Russian_Russia.1251' или 'ru_RU'
+try:
+    locale.setlocale(locale.LC_ALL, "ru_RU.UTF-8")
+except locale.Error:
+    locale.setlocale(locale.LC_ALL, "")
+
+print("Текущая локаль:", locale.getlocale())
+
+# 1. Форматирование больших чисел и валют
+amount = 1250450.75
+print("Число:", locale.format_string("%.2f", amount, grouping=True))
+print("Валюта:", locale.currency(amount, grouping=True))
+
+# 2. Обратный парсинг числа с запятой
+raw_number = "1 250 450,75"
+clean_number = float(locale.delocalize(raw_number))
+print("Распарсенное число:", clean_number + 10)
+
+# 3. Локализованная дата (работает через LC_TIME)
+now = datetime.now()
+print("Дата:", now.strftime("%A, %d %B %Y"))
+
+# 4. Правильная алфавитная сортировка (учитывает букву 'Ё')
+words = ["яблоко", "ёлка", "арбуз", "ель"]
+sorted_words = sorted(words, key=locale.strxfrm)
+print("Сортировка:", sorted_words)
