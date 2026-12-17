@@ -1,0 +1,75 @@
+struct
+   struct – это стандартный инструмент Python для упаковки данных в сырые бинарные байты и их распаковки обратно по правилам структур языка C
+   Он применяется при работе с бинарными файлами, сетевыми пакетами и обмене данными с C/C++
+   
+   Функционал:
+      struct.pack(format, v1, v2, ...) — упаковывает значения v1, v2, ... в объект bytes согласно строке формата format
+         Какие есть форматы:
+            > (префикс) – big endian
+            @ (префикс) – нативный, автоматическое выравнивание (по умолчанию)
+            = (префикс) – нативный, стандартный размер
+            < (префикс) – litle endian
+            ! (префикс) – сетевой (big endian) порядок байтов
+            x – пустой байт (весит 1 байт)
+            c – char (1 байт)
+            b / B – signed / unsigned char (1 байт)
+            ? – bool (1 байт)
+            h / H – signed / unsigned short (2 байта)
+            i / I – signed / unsigned int (4 байта)
+            l / L – long / unsigned long (4 байта)
+            q / Q – signed / unsigned long long (8 байтов)
+            n / N – signed / unsigned size_t (только для @, 4 или 8 байтов)
+            e – half-precision float (2 байта)
+            f – float (4 байта)
+            d – double (8 байтов)
+            s – char[] (фиксированный массив байт)
+            p – char[] (Pascal-строка с байтом длины)
+            P – void* (только для @, 4 или 8 байтов)
+      
+      struct.pack_into(format, buffer, offset, v1, v2, ...) — упаковывает значения напрямую в существующий изменяемый буфер (например, bytearray или memoryview) со смещением offset без выделения новой памяти
+      
+      struct.unpack(format, buffer) — распаковывает бинарные данные из buffer и возвращает кортеж значений
+      
+      struct.unpack_from(format, buffer, offset=0) — распаковывает данные из буфера начиная со смещения offset
+      
+      struct.iter_unpack(format, buffer) — возвращает итератор, который последовательно распаковывает куски данных заданного формата из буфера (удобно для потоков и массивов структур)
+      
+      struct.calcsize(format) — возвращает размер (в байтах), который займет структура с указанным форматом format (с учетом выравнивания)
+      
+      struct.Struct(format) — класс, который предварительно компилирует строку формата. Его методы (pack, unpack, pack_into, unpack_from, iter_unpack) и атрибут size работают быстрее при многократном вызове в циклах
+      
+      _struct._clearcache() – скрытая функция внутреннего C-модуля, очищающая кэш скомпилированных форматных строк
+   
+   Пример скрипта:
+import struct
+
+# Формат:
+# '>' — порядок байтов Big-Endian (сетевой, без выравнивания)
+# 'I' — unsigned int (4 байта)
+# 'B' — unsigned char (1 байт)
+# 'H' — unsigned short (2 байта)
+# '?' — bool (1 байт)
+PACKET_FORMAT = ">IBH?"
+
+# Создаем скомпилированный объект для высокой скорости
+packet_struct = struct.Struct(PACKET_FORMAT)
+print(f"Размер заголовка: {packet_struct.size} байт")
+
+# 1. Упаковка данных в байты
+magic = 0xDEADBEEF
+version = 2
+payload_len = 1024
+is_encrypted = True
+
+raw_bytes = packet_struct.pack(magic, version, payload_len, is_encrypted)
+print("Сырые байты (hex):", raw_bytes.hex(" "))
+
+# 2. Распаковка обратно в переменные Python
+unpacked_data = packet_struct.unpack(raw_bytes)
+print("Распакованные данные:", unpacked_data)
+# Вывод: (3735928559, 2, 1024, True)
+
+# 3. Запись напрямую в существующий буфер (zero-copy подход)
+buffer = bytearray(16)
+packet_struct.pack_into(buffer, 4, magic, version, payload_len, is_encrypted)
+print("Буфер со смещением 4:", buffer.hex(" "))
