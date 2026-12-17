@@ -1,0 +1,61 @@
+pwd
+   pwd – модуль, который предоставляет доступ к базе данных паролей пользователей в Unix-подобных операционных системах (таких как Linux, macOS, BSD)
+   Он работает только на Unix подобных (то есть на Windows этот модуль отсутствует)
+   
+   Функционал:
+      Константы:
+         pwd.pw_name – имя пользователя (логин)
+         pwd.pw_passwd – зашифрованный пароль (в современных системах обычно возвращает x или *, так как хеши хранятся в /etc/shadow)
+         pwd.pw_uid – цифровой идентификатор пользователя (User ID)
+         pwd.pw_gid – цифровой идентификатор основной группы (Group ID)
+         pwd.pw_gecos – полное имя пользователя или комментарий (информация GECOS)
+         pwd.pw_dir – путь к домашней директории пользователя
+         pwd.pw_shell – путь к командной оболочке (интерпретатору команд по умолчанию, например /bin/bash)
+         
+      pwd.getpwuid(uid) — возвращает информацию о пользователе по его цифровому идентификатору (UID). Если запрашиваемый UID или имя не существуют, функции генерируют исключение KeyError
+      
+      pwd.getpwnam(name) — возвращает информацию о пользователе по его текстовому логину (name)
+      
+      pwd.getpwall() — возвращает список структур со всеми пользователями, зарегистрированными в системе
+      
+   Пример скрипта:
+import os
+import pwd
+
+def print_user_info(pw_entry):
+    """Красиво выводит информацию о пользователе из структуры pwd."""
+    print(f"Пользователь: {pw_entry.pw_name}")
+    print(f"  UID:        {pw_entry.pw_uid}")
+    print(f"  GID:        {pw_entry.pw_gid}")
+    print(f"  Имя/Инфо:   {pw_entry.pw_gecos}")
+    print(f"  Дом. папка: {pw_entry.pw_dir}")
+    print(f"  Оболочка:   {pw_entry.pw_shell}")
+    print("-" * 40)
+
+def main():
+    print("--- 1. Получение данных текущего пользователя ---")
+    # Получаем UID текущего пользователя, запустившего скрипт
+    current_uid = os.getuid()
+
+    try:
+        # Ищем пользователя по UID
+        current_user = pwd.getpwuid(current_uid)
+        print_user_info(current_user)
+    except KeyError:
+        print(f"Пользователь с UID {current_uid} не найден.")
+
+    print("\n--- 2. Поиск пользователя по имени (например, 'root') ---")
+    try:
+        root_user = pwd.getpwnam("root")
+        print_user_info(root_user)
+    except KeyError:
+        print("Пользователь 'root' не найден в системе.")
+
+    print("\n--- 3. Вывод всех системных пользователей (первые 5) ---")
+    # Получаем полный список всех пользователей в системе
+    all_users = pwd.getwall()
+    print(f"Всего пользователей в системе: {len(all_users)}\n")
+
+    for user in all_users[:5]:  # Ограничим вывод первыми пятью
+        print(f"- {user.pw_name} (UID: {user.pw_uid}, Оболочка: {user.pw_shell})")
+main()
