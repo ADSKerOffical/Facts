@@ -1,0 +1,89 @@
+sqlite3
+   sqlite3 – интерфейс (реализация спецификации DB-API 2.0) для работы с реляционными базами данных SQLite без необходимости запуска отдельного сервера
+   Вся база хранится в одном локальном файле или прямо в оперативной памяти (:memory:)
+   
+   Функционал:
+      sqlite3.connect(database, ...) — открывает соединение с файлом БД (создает его, если файла нет) или с БД в памяти (":memory:"). Возвращает объект Connection
+         Какие есть методы у соединения:
+            cursor() — создает объект курсора (Cursor) для выполнения SQL-запросов
+                Методы у курсора:
+                   execute(sql, parameters) — выполняет один SQL-запрос (поддерживает плейсхолдеры ? и :name для защиты от SQL-инъекций)
+                   
+                   executemany(sql, seq_of_parameters) — выполняет один и тот же запрос для набора параметров (удобно для массовой вставки)
+                   
+                   executescript(sql_script) — выполняет сразу несколько SQL-инструкций из одной строки, разделенных точкой с запятой
+                   
+                   fetchone() — возвращает следующую строку результата выборки (или None, если строк больше нет)
+                   
+                   fetchmany(size) — возвращает список из указанного количества строк
+                   
+                   fetchall() — возвращает список всех оставшихся строк результата
+                   
+            commit() — фиксирует (сохраняет) текущую транзакцию в базу
+            
+            create_function(name, num_params, func, *, deterministic=False) — регистрирует обычную Python-функцию, которую можно вызывать прямо внутри SQL-запросов (например, SELECT my_hash(password) FROM users)
+            
+            create_aggregate(name, num_params, aggregate_class) — регистрирует класс с методами step() и finalize() для создания собственных агрегатных функций (аналогов SUM или AVG)
+            
+            create_collation(name, callable) — задает пользовательский алгоритм сортировки и сравнения строк (ORDER BY ... COLLATE my_collation)
+            
+            set_authorizer(authorizer_callback) — низкоуровневый перехватчик компиляции запросов. Вызывается для каждого действия (чтение таблицы, удаление, изменение схемы) и может вернуть sqlite3.SQLITE_OK, sqlite3.SQLITE_DENY (ошибка) или sqlite3.SQLITE_IGNORE (пропуск)
+            
+            set_trace_callback(trace_callback) — перехватывает каждый SQL-запрос, который реально исполняется движком, передавая его строку в коллбэк (удобно для профилирования и отладки)
+            
+            backup(target, *, pages=-1, progress=None, ...) — копирует базу данных постранично прямо на уровне C API, даже если БД в этот момент активно используется другими процессами
+            
+            iterdump() — генератор, который возвращает SQL-инструкции для полного воссоздания всей базы данных в текстовом виде
+            
+            enable_load_extension(enabled) и load_extension(path) — разрешают и загружают скомпилированные C-расширения (.so / .dll) напрямую в движок SQLite
+            
+            serialize(name='main') / deserialize(data, name='main') — выгружают всю базу данных в единый объект bytes и разворачивают ее обратно из байтов в память
+            
+            set_progress_handler(handler, n) — вызывает функцию-обработчик каждые n инструкций виртуальной машины SQLite (VDBE). Если обработчик вернет ненулевое значение, запрос прервется (полезно для таймаутов и отмены долгих запросов)
+            
+            blobopen(table, column, rowid, *, readonly=False, name='main') — открывает объект sqlite3.Blob для потокового чтения и записи сырых байтов напрямую в ячейку базы данных без загрузки всего объекта в оперативную память (поддерживает срезы, read(), write(), seek())
+            
+            rollback() — откатывает все несохраненные изменения с момента последнего commit()
+            
+            close() — закрывает соединение с БД
+            
+            execute(sql, parameters) / executemany(...) / executescript(...) — сокращенные методы, которые неявно создают курсор и сразу выполняют запрос
+            
+            row_factory — атрибут, позволяющий задать формат возвращаемых строк (например, sqlite3.Row для доступа к колонкам по имени, как в словаре)
+      
+      sqlite3.complete_statement(sql) — проверяет, содержит ли строка законченную SQL-инструкцию (заканчивается ли она точкой с запятой вне кавычек и комментариев)
+      
+      sqlite3.register_adapter(type, callable) — регистрирует функцию-адаптер для преобразования пользовательского типа Python в тип, понятный SQLite
+      
+      sqlite3.register_converter(typename, callable) — регистрирует конвертер для обратного преобразования данных из SQLite в тип Python (работает при передаче detect_types в connect())
+      
+      sqlite3.enable_callback_tracebacks(flag) — включает вывод трассировки ошибок, возникающих внутри пользовательских функций и коллбэков (по умолчанию они подавляются)
+   
+   Пример скрипта:
+import sqlite3
+
+# Подключаемся к БД (используем контекстный менеджер для авто-commit)
+with sqlite3.connect(":memory:") as conn:
+    # Позволяет обращаться к полям строки по имени колонки
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+
+    # 1. Создание таблицы
+    cursor.execute("""
+        CREATE TABLE users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            role TEXT DEFAULT 'user'
+        )
+    """)
+
+    # 2. Вставка одной записи и массовая вставка
+    cursor.execute("INSERT INTO users (username, role) VALUES (?, ?)", ("alice", "admin"))
+    
+    users_data = [("bob", "user"), ("charlie", "moderator")]
+    cursor.executemany("INSERT INTO users (username, role) VALUES (?, ?)", users_data)
+
+    # 3. Выборка данных
+    cursor.execute("SELECT id, username, role FROM users WHERE role != ?", ("user",))
+    for row in cursor.fetchall():
+        print(f"ID: {row['id']} | User: {row['username']} | Role: {row['role']}")
