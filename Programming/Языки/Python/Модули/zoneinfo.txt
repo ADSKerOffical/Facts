@@ -1,0 +1,56 @@
+zoneinfo
+   zoneinfo – модуль (с версии 3.9), который даёт конкретную реализацию часовых поясов на базе IANA Time Zone Database (tzdata) для работы с datetime
+   Сами таблицы зон модуль в себе не хранит: он берёт их из системной базы (на Linux/macOS) или из пакета tzdata (актуально для Windows и переносимых сборок)
+   
+   Функционал:
+      zoneinfo.ZoneInfo(key) — класс-подкласс datetime.tzinfo для конкретной зоны IANA
+         Методы у класса:
+            from_file(file_obj, key=None) – создает объект часового пояса напрямую из открытого файлового объекта (в бинарном режиме 'rb'), содержащего данные в формате TZif. Параметр key задает имя, которое будет отображаться в str() и repr()
+            
+            no_cache(key) – создает новый экземпляр в обход кэша. Полезно, если база данных часовых поясов в ОС обновилась прямо во время работы скрипта, или для специфических тестов
+            
+            clear_cache(*, only_keys=None) – очищает внутренний кэш объектов ZoneInfo. Если передать список ключей в only_keys, удалит из кэша только их
+            
+            dst(dt) – возвращает timedelta смещения летнего времени (Daylight Saving Time). Если в эту дату летнее время не действует (или в регионе его нет, как в РФ), вернет timedelta(0)
+            
+            utcoffset(dt) – возвращает объект datetime.timedelta, показывающий смещение от UTC для конкретной даты и времени dt (учитывает исторические сдвиги и летнее время)
+            
+            tzname(dt) – возвращает строку с аббревиатурой часового пояса на момент dt (например, 'MSK', 'EST', 'EDT')
+            
+            fromutc(dt) – системный метод, который вызывается внутри dt.astimezone(tz). Переводит время из UTC в локальное время данного пояса, корректно разрешая неоднозначности (атрибут dt.fold)
+            
+            key – строка с именем часового пояса, переданным при создании (например, 'Europe/Moscow'). Если объект создан через from_file без указания key, будет None
+      
+      zoneinfo.available_timezones() — возвращает set со строковыми именами доступных зон
+      
+      zoneinfo.reset_tzpath(to=None) — сбрасывает/переопределяет путь поиска файлов зон (TZPATH)
+      
+      zoneinfo.TZPATH — текущий кортеж путей поиска базы зон (только для чтения снаружи; менять лучше через reset_tzpath)
+      
+      zoneinfo._common.load_tzdata – операционные системы (Linux, macOS) хранят часовые пояса в бинарных файлах стандарта RFC 8536 (TZif) (обычно в /usr/share/zoneinfo). Модуль на уровне байтов читает заголовки TZif2 или TZif3, извлекает массивы Unix-таймстампов переходов (transition times), смещения в секундах и POSIX-строку правил для расчета дат в далеком будущем
+   
+      zoneinfo._tzpath.find_tzfile(key) – низкоуровневая функция, которая ищет физический путь к бинарному файлу по ключу, проверяя директории из TZPATH, а при их отсутствии — обращается к стороннему пакету tzdata (актуально для Windows, где нет системной папки /usr/share/zoneinfo)
+   
+   Пример скрипта:
+from datetime import datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
+
+moscow = ZoneInfo("Europe/Moscow")
+nyc = ZoneInfo("America/New_York")
+
+now_msk = datetime.now(moscow)
+now_nyc = now_msk.astimezone(nyc)
+
+print("Москва:", now_msk.isoformat(), "DST:", now_msk.dst())
+print("Нью-Йорк:", now_nyc.isoformat(), "DST:", now_nyc.dst())
+
+# Проверка наличия зоны без падения всего скрипта
+try:
+    custom = ZoneInfo("Europe/Berlin")
+    print("Берлин:", now_msk.astimezone(custom).isoformat())
+except ZoneInfoNotFoundError:
+    print("База зон не найдена — поставьте пакет tzdata")
+
+# Примеры доступных зон
+zones = sorted(z for z in available_timezones() if z.startswith("Europe/"))
+print("Примеры зон Europe/*:", zones[:5])
