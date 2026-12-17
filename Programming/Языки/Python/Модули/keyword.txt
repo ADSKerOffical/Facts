@@ -1,0 +1,37 @@
+keyword
+   keyword – модуль, который позволяет проверять, является ли строка зарезервированным ключевым словом языка, а также получать их полный список для текущей версии интерпретатора
+   Модуль используется при создании линтеров, парсеров, подсветки синтаксиса и при динамической генерации кода. С его помощью можно программно убедиться, что сгенерированное имя переменной или функции не конфликтует с зарезервированными словами Python (такими как if, class, async)
+   В нем всего лишь 4 объекта (2 функции и 2 константы)
+   
+   Функционал:
+      keyword.iskeyword(s) – возвращает True, если строка s — жёсткое ключевое слово (for, def, None и т. д.)
+      
+      keyword.issoftkeyword(s) – возвращает True, если строка s — «мягкое» ключевое слово (match, case, type, _)
+      
+      keyword.kwlist – список всех жёстких ключевых слов текущего интерпретатора
+      
+      keyword.softkwlist – список всех мягких ключевых слов (работают как ключевые только в определённом контексте, но могут быть именами переменных)
+   
+   Пример скрипта:
+import keyword
+
+def can_be_variable_name(name: str) -> bool:
+  """Проверяет, можно ли использовать строку как имя переменной."""
+  return name.isidentifier() and not keyword.iskeyword(name)
+
+# 1. Вывод всех ключевых и мягких ключевых слов
+print(f"Всего жёстких ключевых слов: {len(keyword.kwlist)}")
+print("Примеры:", keyword.kwlist[:8])
+print("Мягкие ключевые слова:", keyword.softkwlist)
+
+# 2. Проверка конкретных слов
+candidates = ["for", "match", "user_id", "2fast", "async"]
+
+for word in candidates:
+  is_kw = keyword.iskeyword(word)
+  is_soft = keyword.issoftkeyword(word)
+  valid_var = can_be_variable_name(word)
+  print(
+      f"{word:8} -> keyword: {str(is_kw):5} | soft: {str(is_soft):5} | можно"
+      f" назвать переменную: {valid_var}"
+  )
