@@ -1,0 +1,27 @@
+modulefinder
+  modulefinder – модуль, который анализирует скрипт и определяет, какие модули и пакеты он импортирует
+  У модуля в основном не набор свободных функций, а класс ModuleFinder и пара вспомогательных функций уровня модуля
+  
+  Функционал:
+     modulefinder.AddPackagePath(pkg_name, path) — регистрирует путь поиска для конкретного пакета
+     
+     modulefinder.ReplacePackage(oldname, newname) — указывает, что модуль oldname на деле является пакетом newname
+     
+     modulefinder.ModuleFinder(path=None, debug=0, excludes=[], replace_paths=[]) — основной класс анализатора
+        Что он может:
+           run_script(pathname) — анализирует указанный Python-файл
+           report() — печатает отчёт о найденных и отсутствующих модулях
+           modules — словарь имя_модуля -> объект_модуля с результатами анализа
+  
+  Пример скрипта:
+import modulefinder
+
+finder = modulefinder.ModuleFinder(excludes=["tkinter"])
+finder.run_script("my_script.py")
+
+print("Найденные модули:")
+for name, mod in sorted(finder.modules.items()):
+    print(f"  {name}: {list(mod.globalnames.keys())[:5]}")
+
+print("\nОтчёт:")
+finder.report()
