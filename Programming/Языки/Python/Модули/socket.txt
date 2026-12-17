@@ -1,0 +1,90 @@
+socket
+   socket – это стандартный интерфейс для низкоуровневого сетевого взаимодействия, представляющий собой прямую обертку над системными сокетами Беркли (BSD sockets) на языке C
+   Он позволяет программам обмениваться данными по сети с использованием протоколов TCP, UDP, Raw IP, Unix-доменов и других
+   
+   Функционал:
+      socket.socket(family, type, proto) — создает новый объект сокета
+         Методы у сокета:
+            sock.bind((host, port)) — привязывает сокет к конкретному локальному IP и порту (нужно для сервера)
+
+            sock.listen(backlog) — переводит TCP-сокет в режим прослушивания входящих подключений
+
+            sock.accept() — блокирует выполнение и ждет клиента; возвращает кортеж (conn_sock, client_addr)
+
+            sock.connect((host, port)) — устанавливает соединение с удаленным сервером
+
+            sock.send(bytes) — отправляет сырые байты (может отправить меньше, чем передано, возвращает кол-во отправленных байт)
+
+            sock.sendall(bytes) — гарантированно отправляет все переданные байты (в цикле вызывает send)
+
+            sock.recv(bufsize) — читает до bufsize байт из сокетa
+
+            sock.sendto(bytes, address) / sock.recvfrom(bufsize) — отправка и прием дейтаграмм для UDP (без установки соединения)
+
+            sock.settimeout(seconds) / sock.setblocking(bool) — управление блокирующим режимом
+
+            sock.close() — закрывает сокет и освобождает дескриптор
+
+            sock.setsockopt / getsockopt – позволяет менять поведение сетевого стека ОС. Например, разрешить мгновенное переиспользование порта после падения сервера или отключить алгоритм Нейгла
+
+            sock.sendfile(file) – вызывает системный вызов sendfile() в ядре ОС. Данные из файла на диске копируются напрямую в буфер сетевой карты в пространстве ядра, без перегонки в память Python (User Space)
+
+            sock.fileno() – возвращает целочисленный файловый дескриптор ОС, который можно передать в низкоуровневые модули вроде select, epoll или ctypes
+
+            sock.shutdown(how) – в отличие от close(), позволяет закрыть соединение только в одну сторону: SHUT_RD (запретить чтение), SHUT_WR (отправить TCP FIN, сообщив серверу, что данные закончились, но продолжать слушать ответ)
+      
+      socket.create_connection((host, port), timeout) — высокоуровневая обертка для быстрого TCP-подключения (сама резолвит DNS и перебирает IPv4/IPv6)
+      
+      socket.gethostbyname(hostname) — преобразует доменное имя в IPv4-адрес
+      
+      socket.getaddrinfo(host, port, ...) — современный способ получения всей информации для подключения (поддерживает IPv4 и IPv6)
+      
+      socket.gethostname() — возвращает сетевое имя текущей машины
+      
+      socket.inet_aton(ip_string) / inet_ntoa(packed_ip) — конвертация IPv4 из строки в 32-битный бинарный формат и обратно
+      
+      socket.htons(x) / htonl(x) / ntohs(x) / ntohl(x) — перевод 16- и 32-битных целых чисел между порядком байтов хоста (Host) и сетевым порядком (Network, Big-Endian)
+   
+   Пример скрипта:
+import socket
+import threading
+import time
+
+HOST = '127.0.0.1'
+PORT = 9090
+
+def run_server():
+    # Создаем IPv4 (AF_INET) TCP (SOCK_STREAM) сокет
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as srv:
+        # Разрешаем переиспользовать порт сразу после перезапуска
+        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        srv.bind((HOST, PORT))
+        srv.listen(1)
+        print(f"[Сервер] Слушаю {HOST}:{PORT}...")
+        
+        conn, addr = srv.accept()
+        with conn:
+            print(f"[Сервер] Подключился клиент: {addr}")
+            data = conn.recv(1024)
+            if data:
+                print(f"[Сервер] Получено: {data.decode('utf-8')}")
+                conn.sendall(b"ACK: " + data)
+
+def run_client():
+    time.sleep(0.5) # Ждем запуска сервера
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as cli:
+        cli.connect((HOST, PORT))
+        message = "Привет через сырой TCP сокет!"
+        cli.sendall(message.encode('utf-8'))
+        
+        # Закрываем канал на запись (отправляем FIN), но ждем ответ
+        cli.shutdown(socket.SHUT_WR)
+        
+        response = cli.recv(1024)
+        print(f"[Клиент] Ответ сервера: {response.decode('utf-8')}")
+
+if __name__ == "__main__":
+    server_thread = threading.Thread(target=run_server)
+    server_thread.start()
+    run_client()
+    server_thread.join()
