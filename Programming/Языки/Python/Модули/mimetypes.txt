@@ -1,0 +1,48 @@
+mimetypes
+   mimetypes – модуль, который используется для преобразования между именами/расширениями файлов и их MIME-типами (например, .png → image/png)
+   Модуль определяет тип исключительно по строке имени/расширения, он не читает содержимое файла и «магические байты»)
+   
+   Функционал:
+      mimetypes.guess_type(url, strict=True) — возвращает кортеж (type, encoding) на основе имени файла или URL (например, ('text/html', None)). Если тип неизвестен, возвращает (None, None)
+      
+      mimetypes.guess_extension(type, strict=True) — возвращает одно наиболее подходящее расширение с точкой (например, '.jpg') для указанного MIME-типа или None
+      
+      mimetypes.guess_all_extensions(type, strict=True) — возвращает список всех известных расширений для данного MIME-типа (например, ['.jpg', '.jpeg', '.jpe'])
+      
+      mimetypes.add_type(type, ext, strict=True) — регистрирует новое соответствие между MIME-типом и расширением ext (должно начинаться с точки)
+      
+      mimetypes.init(files=None) — инициализирует внутреннюю базу данных. Вызывается автоматически при первом обращении к функциям выше, но можно вызвать вручную, передав список путей к своим файлам mime.types
+      
+      mimetypes.read_mime_types(filename) — читает файл формата mime.types и возвращает словарь {расширение: mime_тип} без изменения глобального состояния
+      
+      mimetypes.types_map — словарь стандартных сопоставлений {'.ext': 'type/subtype'}
+      
+      mimetypes.common_types — словарь нестандартных, но широко распространенных типов (используется, когда strict=False)
+      
+      mimetypes.encodings_map — словарь расширений кодировок (например, {'.gz': 'gzip'})
+      
+      mimetypes.suffix_map — словарь составных суффиксов (например, {'.tgz': '.tar.gz'})
+      
+      mimetypes.inited — булев флаг (True/False), указывающий, была ли уже выполнена инициализация базы
+   
+   Пример скрипта:
+import mimetypes
+
+# 1. Определение MIME-типа по имени файла или URL
+files = ["photo.jpg", "archive.tar.gz", "script.py", "unknown.xyz"]
+for f in files:
+    mime_type, encoding = mimetypes.guess_type(f)
+    print(f"{f:15} -> тип: {mime_type}, кодировка: {encoding}")
+
+# 2. Получение расширений по MIME-типу
+print("\nОсновное расширение для image/jpeg:", mimetypes.guess_extension("image/jpeg"))
+print("Все расширения для image/jpeg:", mimetypes.guess_all_extensions("image/jpeg"))
+
+# 3. Добавление кастомного типа (например, для скриптов Lua/Luau)
+mimetypes.add_type("text/x-lua", ".luau")
+print("\nКастомный тип:", mimetypes.guess_type("main.luau"))
+
+# 4. Изолированный экземпляр базы (не меняет глобальный модуль)
+custom_db = mimetypes.MimeTypes()
+custom_db.add_type("application/x-custom", ".cst")
+print("Изолированная база:", custom_db.guess_type("data.cst"))
