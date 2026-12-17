@@ -1,0 +1,76 @@
+platform
+   platform – модуль, который используется для получения информации об операционной системе, аппаратной архитектуре и самой версии Python, на которой запущен скрипт
+   В отличие от sys.platform или os.name, которые выдают короткие технические строки (например, 'linux' или 'nt'), platform возвращает подробные и читаемые данные о системе
+   
+   Функционал:
+      platform.system() – название ОС ('Windows', 'Linux', 'Darwin' для macOS, 'Java')
+   
+      platform.release() – выпуск/версия ОС (например, '10', '11' или '6.1.0-18-amd64')
+      
+      platform.version() – точная сборка или версия ядра системы
+      
+      platform.machine() – тип архитектуры (например, 'AMD64', 'x86_64', 'arm64', 'aarch64')
+      
+      platform.uname() – возвращает объект со всеми базовыми полями сразу (system, node, release, version, machine, processor)
+      
+      platform.processor() – реальное название процессора (может вернуть пустую строку, если ОС не отдает эти данные)
+      
+      platform.node() – сетевое имя компьютера (hostname)
+      
+      platform.architecture(executable=sys.executable, bits='', linkage='') — разрядность и формат исполняемого файла (например, ('64bit', 'WindowsPE') или ('64bit', 'ELF'))
+      
+      platform.python_version() — версия Python в виде строки ('3.12.2')
+      
+      platform.python_version_tuple() — версия Python в виде кортежа строк (('3', '12', '2'))
+      
+      platform.python_implementation() — реализация Python ('CPython', 'PyPy', 'IronPython', 'Jython')
+      
+      platform.python_compiler() — компилятор, которым был собран сам интерпретатор (например, 'GCC 12.2.0' или 'MSC v.1937 64 bit (AMD64)')
+      
+      platform.python_build() — номер сборки и дата компиляции Python в виде кортежа
+      
+      platform.python_branch() / platform.python_revision() — ветка и ревизия репозитория (для сборок из исходников)
+   
+   Пример скрипта:
+import platform
+
+def get_system_report() -> None:
+    print("=== ОБЩАЯ ИНФОРМАЦИЯ ===")
+    print(f"Система:       {platform.system()} {platform.release()}")
+    print(f"Сборка/Ядро:   {platform.version()}")
+    print(f"Сводка:        {platform.platform()}")
+    print(f"Имя хоста:     {platform.node()}")
+
+    print("\n=== ЖЕЛЕЗО ===")
+    print(f"Архитектура:   {platform.machine()}")
+    print(f"Процессор:     {platform.processor() or 'Не определен'}")
+    bits, linkage = platform.architecture()
+    print(f"Разрядность:   {bits} ({linkage})")
+
+    print("\n=== PYTHON ===")
+    print(f"Реализация:    {platform.python_implementation()}")
+    print(f"Версия:        {platform.python_version()}")
+    print(f"Компилятор:    {platform.python_compiler()}")
+    build_num, build_date = platform.python_build()
+    print(f"Сборка:        #{build_num} от {build_date}")
+
+    # Специфичные данные для конкретных ОС
+    os_name = platform.system()
+    if os_name == "Windows":
+        print("\n=== WINDOWS ДЕТАЛИ ===")
+        print(f"Редакция:      {platform.win32_edition()}")
+        print(f"win32_ver:     {platform.win32_ver()}")
+    elif os_name == "Linux":
+        print("\n=== LINUX ДЕТАЛИ ===")
+        print(f"libc:          {' '.join(platform.libc_ver())}")
+        try:
+            os_rel = platform.freedesktop_os_release()
+            print(f"Дистрибутив:   {os_rel.get('PRETTY_NAME', 'Неизвестно')}")
+        except OSError:
+            print("Дистрибутив:   файл os-release не найден (например, Android/Termux)")
+    elif os_name == "Darwin":
+        print("\n=== MACOS ДЕТАЛИ ===")
+        print(f"mac_ver:       {platform.mac_ver()}")
+
+if __name__ == "__main__":
+    get_system_report()
