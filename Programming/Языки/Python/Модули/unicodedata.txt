@@ -1,0 +1,80 @@
+unicodedata
+   unicodedata – модуль, который предоставляет доступ к базе данных символов Юникода (UCD — Unicode Character Database), позволяя получать свойства любых символов и нормализовать строки
+   В CPython он реализован на языке C (unicodedata.pyd / .so или вшит в бинарник интерпретатора, поэтому присутствует в sys.builtin_module_names или загружается как C-расширение)
+   Модуль очень компактный и содержит всего 15 функций и 2 константы
+   
+   Функционал:
+      unicodedata.lookup(name) — находит символ по его официальному имени в стандарте Unicode (вызывает KeyError, если не найден)
+      
+      unicodedata.name(chr[, default]) — возвращает официальное имя символа в виде строки
+      
+      unicodedata.decimal(chr[, default]) — возвращает десятичное значение символа (int), например для '5' или '٥' (арабская 5)
+      
+      unicodedata.digit(chr[, default]) — возвращает значение цифры (int), включая надстрочные/подстрочные индексы, например '²' → 2
+      
+      unicodedata.numeric(chr[, default]) — возвращает любое числовое значение (float), включая дроби и иероглифы, например '½' → 0.5, '万' → 10000.0
+      
+      unicodedata.category(chr) — возвращает двухбуквенный код общей категории символа (например, 'Lu' — заглавная буква, 'Nd' — десятичная цифра, 'Po' — пунктуация, 'So' — другой символ/эмодзи)
+      
+      unicodedata.bidirectional(chr) — возвращает класс двунаправленности (BiDi), например 'L' (слева направо) или 'R' (справа налево)
+      
+      unicodedata.combining(chr) — возвращает канонический класс комбинирования (int, 0 для обычных символов и >0 для диакритических знаков)
+      
+      unicodedata.east_asian_width(chr) — возвращает ширину символа в восточноазиатской типографике ('F', 'H', 'W', 'Na', 'A', 'N')
+      
+      unicodedata.mirrored(chr) — возвращает 1, если символ зеркально отражается при письме справа налево (например, скобки ( и )), иначе 0
+      
+      unicodedata.normalize(form, unistr) — приводит строку к одной из 4 нормальных форм Unicode
+         Варианты для form:
+	        NFC — каноническая композиция (собирает символ + ударение в один кодовый пункт)
+	        NFD — каноническая декомпозиция (разбивает символ на базовый + комбинируемые знаки)
+	        NFKC — совместимая композиция (приводит визуально похожие символы, например ① или ﬁ, к стандартным 1 и fi)
+	        NFKD — совместимая декомпозиция
+	
+      unicodedata.is_normalized(form, unistr) — проверяет, находится ли строка уже в указанной форме (True / False)
+      
+      unicodedata.decomposition(chr) — возвращает строку с шестнадцатеричными кодами разложения символа (если оно есть)
+      
+      unicodedata.unidata_version — строка с версией базы данных Unicode, используемой в этой сборке Python (например, '15.1.0' или '16.0.0')
+      
+      unicodedata.ucd_3_2_0 — объект-прослойка с методами, работающими по старому стандарту Unicode 3.2.0 (нужен для совместимости с некоторыми сетевыми протоколами, например IDNA)
+   
+   Пример скрипта:
+import unicodedata
+print(f"Версия базы Unicode: {unicodedata.unidata_version}\n")
+
+# 1. Получение символа по имени и наоборот
+snowman = unicodedata.lookup("SNOWMAN")
+print(f"Символ: {snowman} | Имя: {unicodedata.name(snowman)} | Категория: {unicodedata.category(snowman)}")
+
+# 2. Извлечение чисел из нестандартных символов
+weird_numbers = ['7', '²', '¾', 'Ⅻ', '万']
+for ch in weird_numbers:
+    print(
+        f"'{ch}' ({unicodedata.name(ch)}): "
+        f"decimal={unicodedata.decimal(ch, None)}, "
+        f"digit={unicodedata.digit(ch, None)}, "
+        f"numeric={unicodedata.numeric(ch, None)}"
+    )
+
+print("-" * 40)
+
+# 3. Каноническая нормализация (одинаковые внешне строки с разным представлением)
+s1 = "й"               # Один символ U+0439
+s2 = "и\u0306"         # Буква 'и' + комбинируемая краткая (2 символа)
+
+print(f"s1 == s2: {s1 == s2} (длины: {len(s1)} и {len(s2)})")
+s2_nfc = unicodedata.normalize("NFC", s2)
+print(f"После NFC: {s1 == s2_nfc} (длины: {len(s1)} и {len(s2_nfc)})")
+
+# 4. Удаление диакритических знаков (ударений, умлаутов и т.д.)
+text = "Café — rе́sumé и ёлка"
+decomposed = unicodedata.normalize("NFD", text)
+without_accents = "".join(
+    ch for ch in decomposed if unicodedata.category(ch) != "Mn" # Mn = Mark, Nonspacing
+)
+print(f"Без диакритики: {without_accents}")
+
+# 5. Совместимая нормализация (NFKC) для борьбы с визуальными подменами/лигатурами
+tricky = "ℌ𝔢𝔩𝔩𝔬 ①②③ ﬁle"
+print(f"NFKC: {unicodedata.normalize('NFKC', tricky)}")
