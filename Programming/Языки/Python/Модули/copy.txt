@@ -1,0 +1,32 @@
+copy
+   copy – встроенный модуль, который создаёт поверхностные и глубокие копии объектов, чтобы при изменении копии случайно не задеть оригинал
+   Обычное присваивание (b = a) копию не делает — оно лишь даёт объекту второе имя
+   
+   Функционал:
+      copy.copy(x) — поверхностная копия объекта x
+      
+      copy.deepcopy(x[, memo]) — глубокая копия объекта x с защитой от зацикливания
+      
+      copy.replace(obj, **changes) — копия объекта с заменой указанных полей (появилась в Python 3.13; работает с dataclass, namedtuple и объектами с __replace__)
+   
+   Пример скрипта:
+import copy
+
+original = {
+    "user": "alex",
+    "roles": ["admin", "editor"],
+}
+
+alias = original                    # та же ссылка
+shallow = copy.copy(original)       # новый словарь, но roles общий
+deep = copy.deepcopy(original)      # полностью независимая копия
+
+shallow["user"] = "max"
+shallow["roles"].append("viewer")   # затронет и original, и shallow
+
+deep["roles"].append("auditor")     # останется только в deep
+
+print("original:", original)
+print("alias is original:", alias is original)
+print("shallow:", shallow)
+print("deep:", deep)
