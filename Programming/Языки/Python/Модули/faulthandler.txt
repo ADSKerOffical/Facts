@@ -1,0 +1,50 @@
+faulthandler
+   faulthandler – это встроенный модуль (написанный на C), который перехватывает критические сбои на уровне ОС (например, SIGSEGV, SIGFPE, SIGABRT, SIGBUS, SIGILL) и выводит Python-трейсбек в момент падения
+   Обычные исключения Python (try...except) не срабатывают, когда падает сам интерпретатор или C-расширение (например, при обращении к невалидной памяти через ctypes или баге в библиотеке на C/C++). faulthandler работает на уровне обработчиков сигналов ОС и использует заранее выделенный стек памяти, поэтому способен вывести стек вызовов даже при нехватке памяти или повреждении основного стека
+   
+   Функционал:
+      faulthandler.enable(file=sys.stderr, all_threads=True) — включает перехват фатальных сигналов и указывает файл/поток вывода (по умолчанию stderr)
+      
+      faulthandler.disable() — отключает обработчик фатальных сигналов и восстанавливает стандартные обработчики ОС
+      
+      faulthandler.is_enabled() — возвращает True, если обработчик сейчас активен
+      
+      faulthandler.dump_traceback(file=sys.stderr, all_threads=True) — немедленно выводит текущий трейсбек всех потоков (или только текущего, если all_threads=False) без остановки программы
+      
+      faulthandler.dump_traceback_later(timeout, repeat=False, file=sys.stderr, exit=False) — запускает фоновый поток-таймер. Если за timeout секунд функция не будет перезапущена или отменена, выведет трейсбек (полезно при глухих зависаниях в C-коде или threading.Lock)
+      
+      faulthandler.register(signum, file=sys.stderr, all_threads=True, chain=False) — привязывает вывод трейсбека к конкретному сигналу ОС (например, signal.SIGUSR1), чтобы можно было снять дамп «живого» процесса снаружи командой kill -USR1 <pid>
+      
+      faulthandler.unregister(signum) — отвязывает сигнал от faulthandler
+      
+      faulthandler._fatal_error(message) — вызывает Py_FatalError() на уровне C, немедленно роняя интерпретатор с заданным сообщением
+      
+      faulthandler._sigsegv(release_gil=False) — намеренно разыменовывает нулевой указатель (NULL), вызывая настоящий Segmentation fault (полезно для проверки, работает ли faulthandler или генерация core dump)
+      
+      faulthandler._sigabrt() — вызывает системную функцию abort() из стандартной библиотеки C
+      
+      faulthandler._sigfpe() — провоцирует ошибку деления на ноль на уровне процессора (SIGFPE)
+      
+      faulthandler._stack_overflow() — запускает бесконечную рекурсию на уровне C, чтобы гарантированно переполнить стек ОС (в обход RecursionError самого Python)
+      
+      faulthandler._read_null() — читает по нулевому адресу памяти
+   
+   Пример скрипта:
+import ctypes
+import faulthandler
+import time
+
+# 1. Включаем перехват фатальных ошибок
+faulthandler.enable()
+
+# 2. Пример отлова зависания: если код не уложится в 2 секунды, выведется стек
+faulthandler.dump_traceback_later(timeout=2.0)
+time.sleep(2.5)  # Вызовет срабатывание таймера в stderr
+faulthandler.cancel_dump_traceback_later()
+
+# 3. Пример падения на уровне C (Segmentation Fault)
+def crash_interpreter():
+    # Пытаемся прочитать/записать память по адресу 0x0 (NULL pointer)
+    ctypes.string_at(0)
+
+crash_interpreter()
