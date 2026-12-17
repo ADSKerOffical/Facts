@@ -1,0 +1,54 @@
+warnings
+   warnings – используется для выдачи предупреждений пользователю (или разработчику) о ситуациях, которые не ломают программу (в отличие от ошибок/исключений), но требуют внимания
+   Например, это может быть использование устаревших функций (deprecated), которые будут удалены в следующих версиях, или некорректные настройки
+   
+   Функционал:
+      warnings.warn(message, category=UserWarning, stacklevel=1)
+      
+      warnings.filterwarnings(action, message='', category=Warning, module='', lineno=0, append=False) – добавляет фильтр в системный список правил. Определяет поведение Python при встрече с определенным типом предупреждения
+         То что может быть в action:
+             error – сделать ошибкой
+             ignore – скрыть
+             always – показывать всегда
+             once – показать один раз за запуск
+      
+      warnings.simplefilter(action, category=Warning, lineno=0, append=False) – упрощенный вариант filterwarnings, где фильтрация идет только по действию и категории (без регулярных выражений для текста сообщения или модулей)
+      
+      warnings.catch_warnings(*, record=False, module=None) – менеджер контекста (with), который позволяет временно изменить настройки фильтров внутри определенного блока кода, не ломая глобальные настройки программы
+   
+   Пример скрипта:
+import warnings
+
+# 1. Функция, которая имитирует устаревший метод
+def old_calculated_sum(a, b):
+    # Генерируем предупреждение об устаревании
+    warnings.warn(
+        "Функция old_calculated_sum() устарела. Используйте новую math_lib.",
+        category=DeprecationWarning,
+        stacklevel=2 # Показывает строку, где вызвали функцию, а не строку с warnings.warn
+    )
+    return a + b
+
+# По умолчанию DeprecationWarning в Python часто скрыты, 
+# настроим фильтр, чтобы видеть ВСЕ предупреждения этой категории:
+warnings.simplefilter("always", DeprecationWarning)
+
+print("--- Вызов функции с настройкой 'always' ---")
+res1 = old_calculated_sum(5, 10)
+print(f"Результат: {res1}\n")
+
+# 2. Использование менеджера контекста для временного игнорирования
+print("--- Вызов внутри catch_warnings (игнорируем) ---")
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")  # Внутри этого блока глушим все предупреждения
+    res2 = old_calculated_sum(10, 20)
+    print(f"Результат в тихом режиме: {res2}\n")
+
+# 3. Превращение предупреждения в критическую ошибку
+print("--- Перевод предупреждений в разряд исключений (Ошибок) ---")
+warnings.simplefilter("error", DeprecationWarning)
+
+try:
+    res3 = old_calculated_sum(50, 50)
+except DeprecationWarning as e:
+    print(f"⚠️ Предупреждение перехвачено как ошибка: {e}")
