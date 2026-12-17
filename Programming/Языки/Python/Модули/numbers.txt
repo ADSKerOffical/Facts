@@ -1,0 +1,62 @@
+numbers
+   numbers – модуль, который определяет иерархию абстрактных базовых классов (ABC) для всех числовых типов, вдохновлённую числовой башней из языка Scheme
+   Он не содержит математических функций (и вообще в целом функций) или конкретных реализаций чисел — его задача состоит в том, чтобы проверять принадлежность объектов к определённым числовым категориям (например, через isinstance()) и задавать единый интерфейс для создания собственных числовых классов
+   
+   Функционал:
+      numbers.Number – корневой класс для абсолютно любых чисел
+      
+      numbers.Complex – абстракция для комплексных чисел (включает встроенный complex и все классы ниже по иерархии)
+      
+      numbers.Real – действительные (вещественные) числа (включает float и все классы ниже)
+      
+      numbers.Rational – рациональные числа — те, которые можно представить в виде дроби (включает стандартный класс fractions.Fraction). Обязательное наличие двух свойств: .numerator (числитель) и .denominator (знаменатель)
+      
+      numbers.Integral – целые числа (включает встроенный int, а также bool, так как в Python bool является подклассом int)
+   
+   Пример скрипта:
+from decimal import Decimal
+from fractions import Fraction
+import numbers
+
+# 1. Проверка принадлежности к числовым категориям
+def analyze_number(x):
+    if not isinstance(x, numbers.Number):
+        print(f"{x!r} — это вообще не число")
+        return
+
+    categories = []
+    if isinstance(x, numbers.Integral):
+        categories.append("Целое (Integral)")
+    if isinstance(x, numbers.Rational):
+        categories.append("Рациональное (Rational)")
+    if isinstance(x, numbers.Real):
+        categories.append("Действительное (Real)")
+    if isinstance(x, numbers.Complex):
+        categories.append("Комплексное (Complex)")
+
+    print(f"{x!r} ({type(x).__name__}): {', '.join(categories)}")
+
+analyze_number(42)  # Integral, Rational, Real, Complex
+analyze_number(True)  # Integral, Rational, Real, Complex (т.к. bool наследует int)
+analyze_number(Fraction(3, 4))  # Rational, Real, Complex
+analyze_number(3.14)  # Real, Complex
+analyze_number(2 + 5j)  # Complex
+analyze_number(Decimal("1.5"))  # Только Number (ни одна из категорий выше не сработает)
+analyze_number("123")  # Не число
+
+# 2. Виртуальная регистрация собственного класса в иерархии
+class CustomInt:
+
+    def __init__(self, value):
+        self.value = int(value)
+
+# Регистрируем класс как виртуальный подкласс Integral без прямого наследования
+numbers.Integral.register(CustomInt)
+
+c = CustomInt(10)
+print(
+    f"\nCustomInt считается целым? {isinstance(c, numbers.Integral)}"
+)  # True
+print(
+    f"CustomInt считается действительным? {isinstance(c, numbers.Real)}"
+)  # True
