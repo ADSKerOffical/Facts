@@ -1,0 +1,105 @@
+html
+   html – модуль, который даёт утилиты для экранирования, раскодирования и базового разбора HTML
+   В самом модуле очень мало функций
+   
+   Функционал:
+      html.escape(s, quote=True) — меняет &, <, > на безопасные сущности; при quote=True ещё и " и '
+      
+      html.unescape(s) — превращает HTML-сущности обратно в обычные символы
+      
+      html.parser — класс HTMLParser для построчного разбора тегов, атрибутов и текста
+         Какие есть методы:
+            feed(data) – передает строку с HTML-кодом в парсер (можно вызывать порциями)
+            close() – принудительно завершает обработку буферизованных данных (вызывается в конце)
+            reset() – сбрасывает состояние парсера
+            getpos() – возвращает кортеж (line, offset) текущую строку и позицию в ней
+            handle_starttag(tag, attrs) — вызывается при открытии тега (например, <div class="box">). attrs передается как список кортежей [('class', 'box')]
+            handle_endtag(tag) — вызывается при закрытии тега (</div>)
+            handle_startendtag(tag, attrs) — вызывается для одиночных тегов (<img src="a.png" />)
+            handle_data(data) — вызывается для обычного текста внутри тегов
+            handle_comment(data) — вызывается при встрече комментария (<!-- текст -->)
+            handle_decl(decl) — вызывается для деклараций (например, <!DOCTYPE html>)
+      
+      html.entities — содержит словари и таблицы соответствия именованных HTML5-сущностей символам Юникода (html5, name2codepoint, codepoint2name, entitydefs)
+   
+   Пример скрипта:
+import html
+from html.parser import HTMLParser
+
+class TextExtractor(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+raw_user_input = '<a href="x">Привет & "мир"</a>'
+safe_attr = html.escape(raw_user_input, quote=True)
+page = f'<div data-raw="{safe_attr}">&lt;b&gt;OK&lt;/b&gt; &#x26; done</div>'
+
+parser = TextExtractor()
+parser.feed(page)
+
+extracted_text = "".join(parser.parts)
+decoded_text = html.unescape(extracted_text)
+
+print("Экранировано:", safe_attr)
+print("Декодировано:", decoded_text)
+
+  И вот ещё:
+  
+import html
+from html.parser import HTMLParser
+
+# 1. Экранирование и декодирование
+raw_input = '<script>alert("XSS & Hack")</script>'
+safe_html = html.escape(raw_input)
+print("Экранировано:", safe_html)
+
+restored = html.unescape("Цена: 100 &euro; &amp; скидка 5&#37;")
+print("Декодировано:", restored)
+print("-" * 40)
+
+# 2. Парсинг HTML с помощью наследования от HTMLParser
+class LinkExtractor(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+        self.in_title = False
+        self.title_text = ""
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            # Превращаем список кортежей атрибутов в словарь
+            attr_dict = dict(attrs)
+            if "href" in attr_dict:
+                self.links.append(attr_dict["href"])
+        elif tag == "title":
+            self.in_title = True
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self.in_title = False
+
+    def handle_data(self, data):
+        if self.in_title:
+            self.title_text += data
+
+sample_page = """
+<!DOCTYPE html>
+<html>
+<head><title>Тестовая страница</title></head>
+<body>
+    <!-- Навигация -->
+    <a href="https://example.com" class="nav">Главная</a>
+    <a href="/about">О нас</a>
+</body>
+</html>
+"""
+parser = LinkExtractor()
+parser.feed(sample_page)
+parser.close()
+
+print("Заголовок:", parser.title_text)
+print("Найденные ссылки:", parser.links)
