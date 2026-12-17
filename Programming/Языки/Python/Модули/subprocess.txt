@@ -1,0 +1,63 @@
+subprocess
+   subprocess – модуль, который предназначен для запуска внешних программ и консольных команд операционной системы прямо из вашего кода
+   Он предоставляет единый и безопасный интерфейс, заменяя собой старые инструменты вроде os.system или os.spawn
+   
+   Функционал:
+      subprocess.run(...) — основной и самый используемый метод (начиная с Python 3.5). Он запускает команду, ждет её завершения и возвращает объект CompletedProcess
+         Методы у CompletedProcess:
+            stdout – то, что вывело в команде
+            stderr – то, что вывело в ошибке
+            args — аргументы, которые были переданы при запуске процесса (строка или список строк)
+            returncode – возвращаемый код результата (0 это успешный конец программы)
+            check_returncode() — проверяет код завершения процесса. Если returncode не равен нулю, метод генерирует исключение subprocess.CalledProcessError. Если всё прошло успешно, метод ничего не возвращает
+            
+         Аргументы у run:
+            text: bool – вернуть результат в stdout
+            check: bool – вызвать ошибку если returncode не 0
+            capture_output: bool – не отображать результат
+            timeout: double – ограничение по времени в секундах
+            encoding: str – кодировка для stdout
+      
+      subprocess.call(), subprocess.check_call(), subprocess.check_output() — выполняли часть задач run(), сейчас сохранены только для обратной совместимости
+   
+   Пример скрипта:
+import subprocess
+import sys
+
+def check_system_info():
+    # Настройка команды в зависимости от ОС (для примера выполним простой пинг)
+    # Аргументы передаются в виде списка во избежание Shell Injection уязвимостей
+    if sys.platform == "win32":
+        command = ["ping", "-n", "2", "8.8.8.8"]
+    else:
+        command = ["ping", "-c", "2", "8.8.8.8"]
+        
+    print(f"Запуск команды: {' '.join(command)}\n")
+
+    try:
+        # Запускаем команду и перехватываем вывод
+        result = subprocess.run(
+            command,
+            capture_output=True,  # Перехватывать stdout и stderr
+            text=True,            # Возвращать данные как строку (не байты)
+            encoding="utf-8",     # Кодировка вывода
+            timeout=10,           # Ограничение по времени в секундах
+            check=True            # Вызовет CalledProcessError, если returncode != 0
+        )
+        
+        # Если всё прошло успешно, выводим результат
+        print("--- Вывод команды ---")
+        print(result.stdout)
+        print(f"Процесс завершился успешно с кодом: {result.returncode}")
+
+    except subprocess.TimeoutExpired:
+        print("Ошибка: Время ожидания выполнения команды истекло.")
+        
+    except subprocess.CalledProcessError as e:
+        print(f"Команда завершилась с ошибкой. Код возврата: {e.returncode}")
+        print("--- Поток ошибок (stderr) ---")
+        print(e.stderr)
+
+if __name__ == "__main__":
+    check_system_info()
+    
