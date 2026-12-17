@@ -1,0 +1,72 @@
+shutil
+   shutil (от shell utilities) — встроенный модуль Python для высокоуровневых операций с файлами и папками: копирования, перемещения, удаления деревьев каталогов, архивации и проверки места на диске
+   Обычно его используют в связке с os и pathlib (для путей и проверок существования)
+   
+   Функционал:
+      shutil.copyfile(src, dst) — копирует содержимое файла (без метаданных)
+      
+      shutil.copyfileobj(fsrc, fdst) — копирует данные между открытыми файловыми объектами
+      
+      shutil.copy(src, dst) — копирует файл и права доступа (режим)
+      
+      shutil.copy2(src, dst) — копирует файл и максимум метаданных (включая метки времени)
+      
+      shutil.copytree(src, dst, ignore=...) — рекурсивно копирует папку со всем содержимым
+      
+      shutil.ignore_patterns(*patterns) — помощник для copytree, чтобы пропускать файлы по маскам (например, *.tmp, __pycache__)
+      
+      shutil.copymode(src, dst) / copystat(src, dst) — копируют только права доступа или расширенный набор метаданных
+      
+      shutil.move(src, dst) — перемещает (или переименовывает) файл или папку
+      
+      shutil.rmtree(path) — рекурсивно удаляет папку со всем содержимым
+      
+      shutil.chown(path, user=None, group=None) — меняет владельца и/или группу (в основном Unix/POSIX)
+      
+      shutil.make_archive(base_name, format, root_dir=...) — создаёт архив (zip, tar, gztar, bztar, xztar)
+      
+      shutil.unpack_archive(filename, extract_dir=None, format=None) — распаковывает архив
+      
+      shutil.get_archive_formats() / get_unpack_formats() — списки поддерживаемых форматов
+      
+      shutil.disk_usage(path) — возвращает объём диска (total, used, free в байтах)
+      
+      shutil.which(cmd) — ищет путь к исполняемому файлу в PATH
+      
+      shutil.get_terminal_size() — возвращает размер терминала (колонки, строки)
+   
+   Пример скрипта:
+from pathlib import Path
+import shutil
+
+src_dir = Path("project")
+backup_root = Path("backups")
+temp_copy = backup_root / "project_snapshot"
+archive_base = backup_root / "project_backup"
+
+if not src_dir.exists():
+    raise FileNotFoundError(f"Нет папки: {src_dir}")
+
+usage = shutil.disk_usage(backup_root if backup_root.exists() else Path.cwd())
+print(f"Свободно на диске: {usage.free / (1024**3):.2f} ГБ")
+
+# 1. Копируем папку без временных файлов и кэша
+if temp_copy.exists():
+    shutil.rmtree(temp_copy)
+
+shutil.copytree(
+    src_dir,
+    temp_copy,
+    ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.tmp"),
+)
+
+# 2. Собираем zip-архив
+archive_path = shutil.make_archive(str(archive_base), "zip", root_dir=temp_copy)
+print(f"Архив создан: {archive_path}")
+
+# 3. Удаляем временную папку
+shutil.rmtree(temp_copy)
+
+# 4. Проверка наличия утилиты в системе (пример)
+git_path = shutil.which("git")
+print("git:", git_path or "не найден")
