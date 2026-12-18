@@ -1,0 +1,67 @@
+chrono
+   chrono – это стандартная библиотека для точной работы со временем, таймерами и измерения длительности выполнения кодa
+   Вся функциональность находится в пространстве имён std::chrono.
+   
+   Функционал (std::chrono):
+      std::chrono::steady_clock — монотонные часы, которые идут строго вперёд (идеально подходят для замера времени работы кода)
+         Метод (у system_clock тоже)
+            now() – статический метод часов
+      
+      std::chrono::system_clock — системные часы компьютера (нужны для получения текущей даты и календарного времени)
+      
+      std::chrono::seconds / nanoseconds, microseconds, milliseconds, minutes, hours(val) – перевод в время
+      
+      std::chrono::duration_cast<Тип>(время) — функция для перевода одних единиц времени в другие (например, наносекунд в миллисекунды)
+      
+      using namespace std::chrono_literals; – подключает специальные литералы 
+         Литералы (начиная с C++14):
+            10ms – 10 миллисекунд
+            10s – 10 секунд 
+            10min – 10 минут
+            10h – 10 часов
+            10us – 10 микросекунд
+            10ns – 10 наносекунд
+            10d – 10 дней
+            10y – 10 лет
+   
+   Пример скрипта:
+#include <iostream>
+#include <chrono>
+
+int main() {
+    // 1. Засекаем старт
+    auto start = std::chrono::steady_clock::now();
+
+    // Код, время которого мы измеряем
+    long long sum = 0;
+    for (int i = 0; i < 100000000; ++i) {
+        sum += i;
+    }
+    
+    // 2. Засекаем финиш
+    auto end = std::chrono::steady_clock::now();
+
+    // 3. Вычисляем разницу и переводим в миллисекунды
+    auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+
+    std::cout << "Результат: " << sum << '\n';
+    std::cout << "Прошло времени: " << elapsed.count() << " мс\n";
+
+    return 0;
+}
+
+   И вот ещё:
+   
+#include <chrono>
+#include <thread>
+
+int main() {
+    using namespace std::chrono_literals;
+
+    auto timeout = 250ms;
+    auto half_sec = 0.5s;
+    auto day = 15d;
+    auto year = 2026y;
+
+    std::this_thread::sleep_for(100ms);
+     }
