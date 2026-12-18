@@ -1,0 +1,42 @@
+charconv
+   charconv – это стандартная библиотека C++17 для сверхбыстрого преобразования чисел в строки и обратно без выделения динамической памяти и учёта локалей
+   Она работает напрямую с сырыми указателями на буфер char, поэтому работает значительно быстрее, чем std::stoi, std::to_string или std::stringstream
+   
+   Функционал:
+      std::to_chars(first, last, value, base) — записывает число value в буфер памяти от first до last.• base (необязательно) — система счисления от 2 до 36 (по умолчанию 10). Для дробных чисел вместо base можно передать формат std::chars_format (scientific, fixed, hex, general)
+         Возвращает структуру std::to_chars_result с полями:
+            ptr — указатель на символ сразу после записанного числа
+            ec — код ошибки (std::errc{} при успехе или std::errc::value_too_large, если буфер мал)
+      
+      std::from_chars(first, last, value, base) — читает число из диапазона символов [first, last) и записывает его в переменную value
+         Имеет такие же методы как и у предыдущей функции
+   
+   Пример скрипта:
+#include <iostream>
+#include <charconv> // Сама библиотека
+#include <string_view>
+
+int main() {
+    // 1. Число -> Строка (to_chars)
+    char buf[16];
+    int number = 42195;
+
+    auto [ptr, ec] = std::to_chars(buf, buf + sizeof(buf), number);
+    if (ec == std::errc{}) {
+        // to_chars не ставит '\0' в конце, поэтому длину считаем через ptr - buf
+        std::string_view result(buf, ptr - buf);
+        std::cout << "Строка: " << result << '\n';
+    }
+
+    // 2. Строка -> Число (from_chars)
+    std::string_view text = "1337abc";
+    int parsed = 0;
+
+    auto [p, err] = std::from_chars(text.data(), text.data() + text.size(), parsed);
+    if (err == std::errc{}) {
+        std::cout << "Число: " << parsed << '\n';
+        std::cout << "Остановились на: " << p << '\n'; // Выведет "abc"
+    }
+
+    return 0;
+}
