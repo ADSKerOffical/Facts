@@ -1,0 +1,51 @@
+iterator 
+   iterator – это стандартная библиотека, которая предоставляет инструменты для работы с итераторами (указателеподобными объектами для обхода контейнеров) и позволяет создавать собственные итераторы
+   Он нужен не для того, чтобы вызывать vec.begin() (эти методы встроены в сами контейнеры), а для манипуляций итераторами на уровне алгоритмов и адаптеров
+   
+   Функционал:
+      std::advance(it, n) — сдвигает итератор it на n шагов (работает даже для списков, где нельзя написать it + n)
+      
+      std::distance(first, last) — возвращает количество элементов между двумя итераторами
+      
+      std::next(it, n) и std::prev(it, n) — возвращают новый итератор, сдвинутый на n позиций вперёд или назад (не меняя исходный)
+      
+      std::back_inserter(container) — превращает запись в итератор в вызов push_back()
+      
+      std::front_inserter(container) — вызывает push_front()
+      
+      std::inserter(container, pos) — вызывает insert()
+      
+      std::ostream_iterator<T>(stream, delim) — позволяет выводить данные в поток (например, std::cout) через стандартные алгоритмы
+      
+      std::istream_iterator<T>(stream) — читает данные из потока как из контейнера
+      
+      std::reverse_iterator — разворачивает направление обхода
+   
+   Пример скрипта:
+#include <iostream>
+#include <vector>
+#include <iterator>  // Подключаем нужный заголовок
+#include <algorithm> // Для std::copy
+
+int main() {
+    std::vector<int> source = {10, 20, 30, 40, 50};
+    std::vector<int> dest;
+
+    // 1. Используем std::next, чтобы пропустить первый элемент (сдвиг на 1)
+    auto start_it = std::next(source.begin(), 1);
+
+    // 2. Считаем, сколько элементов осталось до конца
+    std::cout << "Элементов для копирования: " 
+              << std::distance(start_it, source.end()) << "\n";
+
+    // 3. Копируем элементы в пустой вектор dest с помощью std::back_inserter
+    // (без него программа упала бы, так как в dest нет места)
+    std::copy(start_it, source.end(), std::back_inserter(dest));
+
+    // 4. Выводим результат в cout через потоковый итератор
+    std::cout << "Результат: ";
+    std::copy(dest.begin(), dest.end(), std::ostream_iterator<int>(std::cout, " "));
+    std::cout << "\n";
+
+    return 0;
+}
