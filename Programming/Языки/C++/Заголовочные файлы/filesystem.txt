@@ -1,0 +1,76 @@
+filesystem
+   filesystem – это стандартная библиотека C++17 для кроссплатформенной работы с файлами, папками, путями и метаданными диска
+   Она заменяет устаревшие системные вызовы и ручную склейку строк для путей
+   
+   Функционал:
+      filesystem::path – специальный класс для парсинга путя
+        Методы у класса:
+          p1 / p2 — безопасное объединение путей (например, fs::path("dir") / "file.txt")
+          filename() — имя файла с расширением
+          stem() — имя файла без расширения
+          extension() — только расширение (например, .txt)
+          parent_path() — путь к родительской папке
+      
+      filesystem::exists(path) — проверяет, существует ли файл или папка (bool)
+      
+      filesystem::is_regular_file(path) / is_directory(path) — проверяет, файл это или директория
+      
+      filesystem::file_size(path) — возвращает размер файла в байтах
+      
+      filesystem::space(path) — возвращает структуру со свободным и общим местом на диске
+      
+      filesystem::current_path() — возвращает текущую рабочую директорию
+      
+      filesystem::create_directory(path) — создаёт одну папку
+      
+      filesystem::create_directories(path) — создаёт всю цепочку вложенных папок (аналог mkdir -p)
+      
+      filesystem::copy(from, to) — копирует файл или папку
+      
+      filesystem::rename(old_p, new_p) — переименовывает или перемещает объект
+      
+      filesystem::remove(path) — удаляет файл или пустую папку
+      
+      filesystem::remove_all(path) — удаляет папку со всем содержимым
+      
+      filesystem::directory_iterator(path) — итератор для перебора содержимого одной папки
+      
+      filesystem::recursive_directory_iterator(path) — рекурсивный перебор всех вложенных папок
+   
+   Пример скрипта:
+#include <iostream>
+#include <fstream>
+#include <filesystem>
+
+namespace fs = std::filesystem;
+
+int main() {
+    // 1. Формируем путь с помощью оператора /
+    fs::path dir = "test_folder";
+    fs::path file_path = dir / "hello.txt";
+
+    // 2. Создаём папку, если её ещё нет
+    if (!fs::exists(dir)) {
+        fs::create_directory(dir);
+    }
+
+    // 3. Создаём обычный файл через fstream
+    std::ofstream(file_path) << "Привет, filesystem!";
+
+    // 4. Проверяем информацию о файле
+    if (fs::exists(file_path) && fs::is_regular_file(file_path)) {
+        std::cout << "Файл: " << file_path.filename() << '\n';
+        std::cout << "Размер: " << fs::file_size(file_path) << " байт\n\n";
+    }
+
+    // 5. Выводим всё, что лежит в папке test_folder
+    std::cout << "Содержимое " << dir << ":\n";
+    for (const auto& entry : fs::directory_iterator(dir)) {
+        std::cout << " - " << entry.path().filename() << '\n';
+    }
+
+    // 6. Удаляем созданную папку вместе с файлом
+    fs::remove_all(dir);
+
+    return 0;
+}
