@@ -1,0 +1,110 @@
+Браузерные объекты 
+   Браузерные объекты – это встроенные объекты браузерного окружения (Web API / хост-объекты), которые сам движок браузера предоставляет JavaScript-коду
+      Их не нужно подключать через import или npm — они уже живут в глобальной области видимости вкладки
+      
+      Какие есть объекты и их методы:
+         window
+            window.alert(message) — модальное окно с сообщением и кнопкой «ОК» (блокирует выполнение кода до закрытия)
+            window.confirm(message) — диалог «ОК / Отмена», возвращает true или false
+            window.prompt(message, defaultValue) — диалог с полем ввода; возвращает строку или null
+            window.print() — открывает окно печати текущей страницы
+            window.open(url, target, windowFeatures) — открывает вкладку или всплывающее окно и возвращает ссылку на него [кратковременная активация]
+            window.close() — закрывает окно (на практике надёжнее работает с окнами, открытыми через open())
+            window.focus() / blur() — переводят фокус на окно или снимают его
+            window.postMessage(message, targetOrigin, transfer) — безопасная передача данных между окнами/фреймами (в том числе кросс-доменная при проверке origin)
+            window.scroll(x, y) / scrollTo(options) — прокрутка к заданным координатам
+            window.scrollBy(x, y) — прокрутка на смещение относительно текущей позиции
+            window.moveBy(x, y) / moveTo(x, y) — сдвиг или перемещение окна (ограничены политиками браузера, в основном для попапов)
+            window.resizeBy(w, h) / resizeTo(w, h) — изменение размера окна (также в основном для попапов)
+            window.setTimeout(fn, delay, ...args) / clearTimeout(id) — отложенный запуск и отмена
+            window.setInterval(fn, delay, ...args) / clearInterval(id) — периодический запуск и остановка
+            window.addEventListener(type, listener, options) / removeEventListener(type, listener, options) — подписка и отписка от событий окна (load, resize, scroll и др)
+            window.requestAnimationFrame(callback) / cancelAnimationFrame(id) — синхронизация анимаций с кадрами отрисовки браузера
+            window.requestIdleCallback(callback, options) — планирование фоновых задач в простое браузера
+            window.getComputedStyle(element, pseudoElt) — вычисленные CSS-стили элемента
+            window.matchMedia(query) — проверка медиазапросов из JS (MediaQueryList)
+            window.getSelection() — текущее выделение текста/элементов
+            window.btoa(data) / atob(base64) — кодирование и декодирование Base64 для Latin-1 строк
+            window.screen — параметры физического экрана (width, height, availWidth)
+            window.innerWidth / window.innerHeight — ширина и высота области просмотра внутри окна (без панелей браузера)
+            window.devicePixelRatio — масштаб пикселей экрана (важно для чёткого canvas и ретины)
+            window.console — объект консоли (log, warn, error)
+            window.performance — тайминги и метрики загрузки/выполнения
+            window.location — объект с текущим URL (href, pathname, search, hash, origin); присваивание window.location.href = ... делает переход
+         
+         document 
+            document.getElementById(id) — находит один элемент по id (возвращает элемент или null)
+            document.querySelector(selector) — возвращает первый элемент, совпавший с CSS-селектором
+            document.querySelectorAll(selector) — возвращает статическую коллекцию (NodeList) всех элементов по CSS-селектору
+            document.getElementsByClassName(className) — живая коллекция (HTMLCollection) по имени класса
+            document.getElementsByTagName(tagName) — живая коллекция по имени тега
+            document.createElement(tagName) — создаёт элемент (например, document.createElement('div'))
+            document.createTextNode(text) — создаёт текстовый узел
+            document.createDocumentFragment() — лёгкий контейнер для пачковой вставки узлов без лишних перерисовок
+            document.importNode(node, deep) — копирует узел из другого документа для вставки в текущий
+            document.documentElement – корневой элемент <html>
+            document.head — тег <head>
+            document.body — тег <body> (вернёт null, если скрипт запущен в <head> до загрузки тела страницы)
+            document.title — заголовок страницы (текст из тега <title>). Можно как читать, так и перезаписывать (document.title = "Новый заголовок")
+            document.URL / document.documentURI — полный адрес текущей страницы в виде строки
+            document.domain — доменное имя текущего документа
+            document.referrer — URL страницы, с которой пользователь перешёл на текущую
+            document.cookie — строка со всеми куками, доступными для этой страницы
+            document.readyState — статус загрузки документа ("loading", "interactive" или "complete")
+         
+         navigator
+            navigator.sendBeacon(url, data) — фоновая отправка небольших данных на сервер (например, при закрытии вкладки)
+            navigator.vibrate(pattern) — вибрация на поддерживаемых устройствах
+            navigator.canShare(data) — проверка, можно ли расшарить переданные данные
+            navigator.share(data) — вызов системного меню "Поделиться"
+            navigator.registerProtocolHandler(scheme, url) — регистрация обработчика кастомных схем
+            navigator.javaEnabled() — устаревшая проверка поддержки Java
+            navigator.userAgent — строка с информацией о браузере, движке и ОС
+            navigator.language — основной язык интерфейса браузера (например, ru-RU)
+            navigator.languages — массив предпочитаемых языков по приоритету
+            navigator.onLine — true или false: есть ли у браузера активное сетевое подключение
+            navigator.cookieEnabled — включены ли cookie (ближе всего к теме document.cookie, но отдаёт только булево значение, а не сами куки)
+            navigator.platform — платформа/архитектура (устаревающее свойство, часто оставляют для совместимости)
+            navigator.hardwareConcurrency — примерное число логических ядер CPU
+            navigator.maxTouchPoints — максимальное число одновременных касаний экрана
+            navigator.geolocation — объект геолокации (не строка, а вложенный API с методами вроде getCurrentPosition)
+            navigator.clipboard — объект буфера обмена (работает через асинхронные методы вроде writeText() / readText())
+            navigator.mediaDevices — доступ к камере и микрофону
+            navigator.serviceWorker — контейнер для регистрации и управления Service Worker
+         
+         screen 
+            screen.width и screen.height — полная ширина и высота экрана в пикселях
+            screen.availWidth и screen.availHeight — доступная для окна ширина и высота без учёта панелей ОС (например, панели задач в Windows)
+            screen.colorDepth — глубина цвета экрана (в битах на пиксель)
+            screen.pixelDepth — число бит информации на один пиксель
+            screen.orientation — объект ScreenOrientation с текущей ориентацией экрана и событиями её изменения
+            screen.isExtended — true, если у устройства несколько экранов (в защищённом контексте)
+         
+         location 
+            Запись location = "https://example.com" работает как переход на новый адрес
+            location.assign(url) — загружает документ по url и оставляет текущую страницу в истории (кнопка «Назад» сработает)
+            location.replace(url) — заменяет текущий документ на url без записи в историю (вернуться «Назад» нельзя)
+            location.reload(forceReload?) — перезагружает текущую страницу; по современным спецификациям параметр необязателен, хотя в старых примерах встречался булев флаг принудительного обновления
+            location.toString() — возвращает строку с полным URL (удобно, когда нужно явно привести объект к строке, например для строковых методов)
+            location.href – полный URL; при записи запускает переход
+            location.origin – только чтение; протокол + хост + порт 
+            location.protocol – протокол с двоеточием
+            location.host – домен и порт (если задан)
+            location.hostname – домен без порта
+            location.port – номер порта или пустая строка
+            location.pathname – путь, начиная с /
+            location.search – строка query-параметров с ?
+            location.hash – якорь с # (на сервер не уходит)
+            location.username – имя пользователя из URL
+            location.password – пароль из URL
+         
+         history
+            history.length — число записей в истории сессии, включая текущую страницу (для новой вкладки обычно 1)
+            history.state (только для чтения) — значение состояния текущей записи в стеке (по умолчанию null)
+            history.scrollRestoration — режим восстановления прокрутки при навигации ('auto' или 'manual')
+            history.back() — шаг назад по истории, аналог go(-1)
+            history.forward() — шаг вперёд по истории, аналог go(1)
+            history.go(delta) — сдвиг на delta записей (отрицательное число — назад, положительное — вперёд); go(0) перезагружает текущую страницу
+            history.pushState(state, title, url) — добавляет новую запись в стек без мгновенной загрузки страницы (URL должен быть того же origin: домен, протокол, порт)
+            history.replaceState(state, title, url) — изменяет текущую запись вместо добавления новой (length не растёт)
+         
