@@ -1,0 +1,21 @@
+Механизм совместного использования ресурсов (CORS)
+   CORS (Cross-Origin Resource Sharing) – это механизм безопасности браузера, который разрешает или запрещает веб-странице запрашивать ресурсы с другого источника (домена, протокола или порта)
+      По умолчанию браузеры придерживаются политики одного источника (Same-Origin Policy): если фронт работает на https://site.ru, а API — на https://site.ru или localhost:3000, браузер проверяет, готов ли сервер принять такой запрос
+      
+      Как это работает:
+         Браузер добавляет Origin — в запросе указывает, откуда пришёл вызов
+         Сервер отвечает заголовками — например, Access-Control-Allow-Origin с конкретным адресом или * для публичных данных
+         Preflight (OPTIONS) — для «сложных» запросов (например, PUT/DELETE, JSON или кастомные заголовки) браузер сначала делает предварительный запрос и сверяет Access-Control-Allow-Methods и Access-Control-Allow-Headers
+         
+      Какие есть заголовки:
+         Origin – источник запроса (схема + домен + порт, например https://example.com). Отправляется при кросс-доменных запросах и в preflight
+         Access-Control-Request-Method – метод, который браузер собирается использовать в основном запросе (например, PUT или DELETE). Используется в preflight OPTIONS
+         Access-Control-Request-Headers – список нестандартных заголовков запроса через запятую, которые клиент хочет отправить. Используется в preflight OPTIONS
+         Access-Control-Allow-Origin – кому разрешён доступ: конкретный origin или * (для публичных данных без учётных данных)
+         Access-Control-Allow-Methods – разрешённые HTTP-методы (например, GET, POST, OPTIONS)
+         Access-Control-Allow-Headers – разрешённые заголовки запроса (например, Content-Type, Authorization)
+         Access-Control-Allow-Credentials – true, если браузеру можно передавать cookie и заголовки авторизации. С этим режимом Access-Control-Allow-Origin: * не работает — нужен конкретный origin
+         Access-Control-Expose-Headers – какие заголовки ответа JS-код на клиенте может прочитать помимо базовых безопасных
+         Access-Control-Max-Age – время кэширования preflight-ответа в секундах (например, 86400)
+         
+      
