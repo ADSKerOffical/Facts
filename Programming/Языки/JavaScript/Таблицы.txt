@@ -1,0 +1,39 @@
+Таблицы
+   В JavaScript создание таблиц немного похоже на Python
+   Чтобы создать массив нужно использовать квадратные скобки:
+   
+      const array = ["A", 1, true, "hol"];
+      array[4] = 5; // добавился новый ключ. Это изменилось, ведь const работает если только изменить саму таблицу, в не элементы в ней 
+      console.log(array[1]); // 1
+   
+   Чтобы сделать итерацию нужно использовать оператор of
+   
+      for (value of array) {
+         console.log(value)
+      };
+   
+   Для создания словаря нужно будет использовать фигурные скобки:
+   
+      const dict = {
+         a: 1,
+         nom: "A",
+         "with_quotes": "amam"
+      };
+      console.log(dict["a"]); // 1
+   
+   Для итерации словаря можно использовать такие конструкции:
+   
+      for (const [key, value] of Object.entries(dict)) {
+         console.log(key, value);
+      }
+      Object.keys(stats).forEach(key => {
+         console.log(key, stats[key]);
+       });
+      
+   В словарь можно поставить ключ практически любого типа и это можно будет использовать
+   В итерациях все равно будет видны такие ключи 
+   
+      const a = {a: 2, b: "bool", true: 2};
+      a["m"] = "Tu";
+      console.log(a[true]); // 2
+   
