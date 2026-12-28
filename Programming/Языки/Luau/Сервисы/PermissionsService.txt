@@ -1,0 +1,48 @@
+PermissionsService 
+   PermissionsService – это внутренний системный сервис движка Roblox, предназначенный для управления правами доступа к ассетам (моделям, изображениям, аудио и т. д.) и проверки разрешений на использование стороннего контента в плейсе
+      Все методы этого сервиса защищены уровнем доступа RobloxScriptSecurity (CoreScripts). Обычные серверные и клиентские скрипты в Roblox Studio не могут вызывать его методы — попытка вызова приведет к ошибке The current thread cannot call '...' (lacking capability RobloxScriptSecurity)
+      Все 5 методов сервиса небезопасны для параллельного выполнения (ThreadSafety: Unsafe) и требуют прав RobloxScriptSecurity
+      
+      Функционал:
+         GetPermissions(assetId: string): {any} — возвращает массив (таблицу) текущих разрешений для указанного ID ассета
+         
+         SetPermissions(assetId: string, permissions: {any}): nil — устанавливает или обновляет права доступа (например, разрешение на использование ассета в конкретном плейсе) для заданного assetId
+         
+         GetIsThirdPartyAssetAllowed(): boolean — проверяет, разрешено ли в настройках текущей игры использование сторонних ассетов
+         
+         GetIsThirdPartyPurchaseAllowed(): boolean — проверяет, разрешены ли в плейсе покупки сторонних товаров (настройка Allow Third Party Sales)
+         
+         GetIsThirdPartyTeleportAllowed(): boolean — проверяет, разрешены ли в плейсе телепорты в сторонние игры (настройка Allow Third Party Teleports)
+      
+      Пример скрипта:
+      
+local PermissionsService = game:GetService("PermissionsService")
+
+-- Проверка разрешений на сторонний контент (требует RobloxScriptSecurity)
+local success, result = pcall(function()
+	return {
+		ThirdPartyAssets = PermissionsService:GetIsThirdPartyAssetAllowed(),
+		ThirdPartySales = PermissionsService:GetIsThirdPartyPurchaseAllowed(),
+		ThirdPartyTeleports = PermissionsService:GetIsThirdPartyTeleportAllowed(),
+	}
+end)
+
+if success then
+	print("Сторонние ассеты:", result.ThirdPartyAssets)
+	print("Сторонние продажи:", result.ThirdPartySales)
+	print("Сторонние телепорты:", result.ThirdPartyTeleports)
+else
+	warn("Нет доступа к PermissionsService:", result)
+end
+
+-- Получение прав конкретного ассета (например, при загрузке в Studio)
+local assetId = "123456789"
+local ok, perms = pcall(function()
+	return PermissionsService:GetPermissions(assetId)
+end)
+
+if ok and perms then
+	for _, perm in perms do
+		print(perm)
+	end
+end
