@@ -1,0 +1,49 @@
+HapticService
+   HapticService – это клиентский сервис, предназначенный для управления тактильной отдачей (вибрацией) на поддерживаемых устройствах: геймпадах (Xbox, PlayStation), VR-контроллерах и мобильных устройствах
+      Поскольку вибрация привязана к конкретному устройству игрока, работать с этим сервисом можно только из LocalScript
+      
+      Функционал:
+         IsVibrationSupported(inputType) – возвращает true, если устройство (например, Enum.UserInputType.Gamepad1) в принципе поддерживает вибрацию
+         
+         IsMotorSupported(inputType, motor) – проверяет, есть ли на устройстве конкретный вибромотор (Enum.VibrationMotor)
+         
+         SetMotor(inputType, motor, ...) – запускает вибрацию (если выйти из приложения, то перестанет вибрировать). Принимает силу от 0 до 1 (можно передать несколько значений для сложных паттернов, но обычно передают одно число)
+         
+         GetMotor(inputType, motor) – возвращает текущую силу вибрации указанного мотора (число от 0 до 1)
+      
+      Пример скрипта:
+
+local HapticService = game:GetService("HapticService")
+local UserInputService = game:GetService("UserInputService")
+
+-- Тип устройства (можно менять на Gamepad1..Gamepad8 или Touch для телефонов)
+local INPUT_TYPE = Enum.UserInputType.Gamepad1
+local MOTOR = Enum.VibrationMotor.Large
+
+-- Функция безопасного запуска вибрации на заданное время
+local function triggerVibration(intensity: number, duration: number)
+	-- 1. Проверяем поддержку вибрации устройством и наличие нужного мотора
+	if not HapticService:IsVibrationSupported(INPUT_TYPE) then
+		return
+	end
+	
+	if not HapticService:IsMotorSupported(INPUT_TYPE, MOTOR) then
+		return
+	end
+
+	-- 2. Включаем мотор (значение от 0.0 до 1.0)
+	HapticService:SetMotor(INPUT_TYPE, MOTOR, math.clamp(intensity, 0, 1))
+
+	-- 3. Ждем и выключаем вибрацию
+	task.wait(duration)
+	HapticService:SetMotor(INPUT_TYPE, MOTOR, 0)
+end
+
+-- Пример вызова: вибрация на 80% мощности в течение 0.3 секунд при нажатии кнопки
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+	
+	if input.KeyCode == Enum.KeyCode.ButtonA or input.KeyCode == Enum.KeyCode.E then
+		task.spawn(triggerVibration, 0.8, 0.3)
+	end
+end)
