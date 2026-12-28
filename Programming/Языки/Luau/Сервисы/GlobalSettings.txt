@@ -1,0 +1,26 @@
+GlobalSettings
+   GlobalSettings – это корневой системный синглтон-объект (класс движка Roblox, а не чистого языка Luau), который хранит настройки меню Roblox Studio (Alt + S)
+      Доступ к нему осуществляется через глобальную функцию settings(), и работает он только в контексте плагинов (уровень прав PluginSecurity). Обычные игровые скрипты (Script и LocalScript) не могут вызывать settings() в реальной игре — при попытке это сделать возникнет ошибка безопасности
+      
+      Функционал:
+         Studio, RenderSettings, PhysicsSettings, NetworkSettings, LuaSettings, DebugSettings, GameSettings – специальные классы
+         
+         GetFFlag(name: string): boolean – возвращает текущее логическое значение (true или false) указанного Fast Flag. Сам флаг передается без префикса (типо FFlag, FInt и т.д)
+         
+         GetFVariable(name: string): string – возвращает значение внутренней переменной движка (Fast Variable, например, числовой или строковой настройки) в виде строки. Тоже передается без префикса
+         
+         GetFFlags(): string — возвращает список всех зарегистрированных флагов
+         
+         GetFFlagOverrides(): string — возвращает список переопределённых локально флагов
+         
+         SetFFlagOverrides(overrides: string, applyFlagsDangerous: boolean?): boolean — позволяет принудительно перезаписать значения флагов
+         
+      Пример скрипта:
+      
+         local glob = settings()
+         local getfflag = function(name)
+            local success, res = pcall(function()
+               return glob:GetFFlag(name)
+            end)
+            return (success == true and res) or nil
+         end
