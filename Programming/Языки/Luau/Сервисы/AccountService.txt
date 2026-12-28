@@ -1,0 +1,21 @@
+AccountService
+   AccountService – это внутренний системный сервис движка Roblox (используемого со скриптами на Luau), отвечающий за аутентификацию, токены целостности устройства и вход в аккаунт
+      Обычные скрипты разработчиков в Roblox Studio не могут использовать его методы, так как они защищены уровнем безопасности RobloxScriptSecurity (доступны только внутренним CoreScripts самого клиента Roblox)
+      Этот сервис заблокирован во всех эксплоитах ради безопасности
+      
+      Функционал:
+         DeviceAccessTokenAvailable(): bool – проверяет, доступен ли на текущем устройстве токен доступа аккаунта
+         
+         GetDeviceAccessToken(): string – асинхронно запрашивает и возвращает токен доступа устройства
+         
+         DeviceIntegrityAvailable(): bool – проверяет, поддерживает ли устройство проверку целостности (например, Play Integrity на Android или App Attest на iOS)
+         
+         GetDeviceIntegrityToken(data: string): string – возвращает токен целостности устройства на основе переданных данных
+         
+         GetDeviceIntegrityTokenYield(data: string): string – асинхронная (ожидающая) версия получения токена целостности устройства
+         
+         GetCredentialsHeaders(): string – возвращает HTTP-заголовки с учётными данными для внутренних запросов клиента
+         
+         MagicLogin(data: string): void  – инициирует беспарольный вход (Magic Login / Quick Login) по переданным данным
+         
+         MagicLoginEvent(data: string) – срабатывает при поступлении данных или изменении статуса процесса Magic Login
