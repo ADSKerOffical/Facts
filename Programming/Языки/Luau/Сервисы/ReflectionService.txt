@@ -1,0 +1,36 @@
+ReflectionService
+   ReflectionService – это встроенный сервис в движке Roblox, позволяющий скриптам на Luau программно запрашивать информацию об API самого движка во время выполнения (в рантайме)
+      Сервис реализует механизм рефлексии: вместо того чтобы жестко прописывать списки свойств или загружать внешние дампы API через HttpService, скрипт может напрямую узнать структуру классов, их наследование и доступные члены
+      
+      Во все методы можно передать таблицу-фильтр, которая позволяет:
+         Указать уровень прав доступа (Security: SecurityCapabilities), чтобы увидеть даже те свойства и классы, которые недоступны текущему контексту выполнения скрипта
+         Отфильтровать классы по наследованию через параметр IsA
+         Исключить метаданные отображения для Studio с помощью флага ExcludeDisplay
+      
+      Его функционал:
+         GetClass(className, filter) – возвращает метаданные конкретного класса (например, его имя и родительский Superclass)
+         
+         GetClasses(filter) – возвращает список всех классов движка, подходящих под заданный фильтр
+         
+         GetPropertiesOfClass(className, filter) – возвращает массив всех свойств указанного класса
+         
+         GetMethodsOfClass(className, filter) – возвращает список методов, доступных у экземпляров данного класса
+         
+         GetEventsOfClass(className, filter) – возвращает список событий (сигналов) указанного класса
+      
+      Пример скрипта:
+      
+         local function getproperties(obj: Instance)
+            local result = {}
+            for _, val in game:GetService("ReflectionService"):GetPropertiesOfClass(obj.ClassName) do
+               local success, res = pcall(function()
+                  return obj[val.name]
+               end)
+               result[val.name] = (success == true and res) or nil
+            end
+            return result
+         end
+         
+         for i, v in getproperties(game.Players.LocalPlayer.Character) do
+            print(i, v)
+         end
