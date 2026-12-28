@@ -1,0 +1,31 @@
+Debris
+   Debris – это встроенный сервис Roblox для отложенного удаления объектов (Instance) без остановки выполнения текущего скрипта
+      Он используется для автоматической очистки «мусора» в игре: осколков после взрывов, гильз, снарядов, временных визуальных эффектов или исчезнувших предметов
+      
+      Функционал:
+          Debris:AddItem(item: Instance, lifetime: number = 10) — планирует вызов :Destroy() для указанного объекта item через lifetime секунд. Работает асинхронно (не задерживает поток)
+          
+          Debris:addItem(...) (Deprecated) — устаревший вариант с маленькой буквы
+          
+          Debris:SetLegacyMaxItems(...) (Deprecated) — устаревший внутренний метод управления лимитом
+          
+          Debris.MaxItems (Deprecated) — устаревшее свойство, которое раньше задавало лимит объектов в очереди. Сейчас это значение жёстко зафиксировано на отметке 1000 объектов и попытка изменить его вызовет ошибку
+      
+      Пример скрипта:
+      
+local Debris = game:GetService("Debris")
+local function spawnTempPart(position: Vector3)
+	local part = Instance.new("Part")
+	part.Size = Vector3.new(2, 2, 2)
+	part.Position = position
+	part.BrickColor = BrickColor.new("Bright red")
+	part.Parent = workspace
+
+	-- Запланировать удаление объекта ровно через 3 секунды
+	Debris:AddItem(part, 3)
+
+	-- Код ниже выполнится мгновенно, не дожидаясь 3 секунд
+	print("Объект создан и будет удалён автоматически.")
+end
+
+spawnTempPart(Vector3.new(0, 10, 0))
