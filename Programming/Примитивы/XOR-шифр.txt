@@ -1,0 +1,18 @@
+XOR-шифр
+   XOR-шифр — это простой симметричный алгоритм шифрования, в котором каждый байт исходных данных объединяется с байтом ключа с помощью побитовой операции «исключающее ИЛИ» (^)
+      Главная фишка XOR — обратимость: одна и та же функция используется и для шифрования, и для расшифровки (A ^ K ^ K = A). Если ключ короче текста, он просто повторяется по кругу
+      
+      Скрипт на Python:
+def xor_cipher(data: bytes, key: bytes) -> bytes:
+    key_len = len(key)
+    return bytes(b ^ key[i % key_len] for i, b in enumerate(data))
+
+# Пример использования
+secret_key = b"my_key"
+text = "Привет, мир!".encode("utf-8")
+
+encrypted = xor_cipher(text, secret_key)
+print("Зашифровано:", encrypted)
+
+decrypted = xor_cipher(encrypted, secret_key)
+print("Расшифровано:", decrypted.decode("utf-8"))
