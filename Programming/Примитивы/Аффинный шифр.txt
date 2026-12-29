@@ -1,0 +1,53 @@
+Аффинный шифр
+   Аффинный шифр – это моноалфавитный шифр подстановки, в котором каждая буква алфавита сопоставляется с числом x ∈ [0, m - 1] (где m — размер алфавита), а затем шифруется по линейной функции по модулю m
+      Используются два ключа: a и b
+      
+      Шифровка:
+         E(x) = (a × x + b) % m
+         ! Ограничение: числа a и m должны быть взаимно простыми (gcd(a, m) = 1), иначе расшифровка будет невозможна
+      
+      Расшифровка:
+         D(x) = a⁻¹ × (y - b) % m
+      
+      Скрипт на Python:
+import math
+
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+M = len(ALPHABET)
+
+def affine_encrypt(text: str, a: int, b: int) -> str:
+    if math.gcd(a, M) != 1:
+        raise ValueError(f"Ключ a={a} и размер алфавита {M} не взаимно просты")
+
+    result = []
+    for char in text.upper():
+        if char in ALPHABET:
+            x = ALPHABET.index(char)
+            y = (a * x + b) % M
+            result.append(ALPHABET[y])
+        else:
+            result.append(char)
+    return "".join(result)
+
+def affine_decrypt(cipher: str, a: int, b: int) -> str:
+    if math.gcd(a, M) != 1:
+        raise ValueError(f"Ключ a={a} и размер алфавита {M} не взаимно просты")
+
+    a_inv = pow(a, -1, M)
+    result = []
+    for char in cipher.upper():
+        if char in ALPHABET:
+            y = ALPHABET.index(char)
+            x = (a_inv * (y - b)) % M
+            result.append(ALPHABET[x])
+        else:
+            result.append(char)
+    return "".join(result)
+
+# Пример использования
+msg = "HELLO WORLD"
+encrypted = affine_encrypt(msg, a=5, b=8)
+decrypted = affine_decrypt(encrypted, a=5, b=8)
+
+print(f"Зашифровано: {encrypted}")  # RCLLA OAPLX
+print(f"Расшифровано: {decrypted}") # HELLO WORLD
