@@ -1,0 +1,78 @@
+LEB128
+   LEB128 – это формат сжатия целых чисел произвольной длины в последовательность байтов
+      Маленькие числа занимают всего 1 байт, а большие растягиваются на столько байтов, сколько нужно
+      
+      Как это работает:
+         Число разбивается на группы по 7 бит, начиная с младших (Little Endian)
+         В каждый байт записываются эти 7 бит, а 8-й (старший) бит работает как флаг продолжения:
+            1 — за этим байтом идёт следующий
+            0 — это последний байт числа
+         Для знаковых чисел (SLEB128) используется дополнение до двух, а конец определяется по знаковому биту (6-му биту последнего байта)
+      
+      Скрипт на Python:
+
+# --- Unsigned LEB128 (для неотрицательных чисел) ---
+
+def encode_uleb128(n: int) -> bytes:
+    if n < 0:
+        raise ValueError("Число должно быть >= 0")
+    out = bytearray()
+    while True:
+        byte = n & 0x7F  # Берем младшие 7 бит
+        n >>= 7
+        if n != 0:
+            byte |= 0x80  # Ставим флаг продолжения (старший бит = 1)
+        out.append(byte)
+        if n == 0:
+            break
+    return bytes(out)
+
+
+def decode_uleb128(data: bytes) -> int:
+    result = 0
+    shift = 0
+    for byte in data:
+        result |= (byte & 0x7F) << shift
+        if (byte & 0x80) == 0:  # Если старший бит == 0, это конец
+            break
+        shift += 7
+    return result
+
+
+# --- Signed LEB128 (для чисел со знаком) ---
+
+def encode_sleb128(n: int) -> bytes:
+    out = bytearray()
+    while True:
+        byte = n & 0x7F
+        n >>= 7
+        # Проверяем, остались ли еще значащие биты или знак не совпадает с 6-м битом
+        sign_bit = (byte & 0x40) != 0
+        if (n == 0 and not sign_bit) or (n == -1 and sign_bit):
+            out.append(byte)
+            break
+        out.append(byte | 0x80)
+    return bytes(out)
+
+
+def decode_sleb128(data: bytes) -> int:
+    result = 0
+    shift = 0
+    for byte in data:
+        result |= (byte & 0x7F) << shift
+        shift += 7
+        if (byte & 0x80) == 0:
+            # Если 6-й бит последнего байта равен 1 — число отрицательное, расширяем знак
+            if byte & 0x40:
+                result |= -(1 << shift)
+            break
+    return result
+
+
+# --- Проверка ---
+if __name__ == "__main__":
+    u_enc = encode_uleb128(624485)
+    print("ULEB128:", u_enc.hex(), "->", decode_uleb128(u_enc))  # e5 8e 26 -> 624485
+
+    s_enc = encode_sleb128(-123456)
+    print("SLEB128:", s_enc.hex(), "->", decode_sleb128(s_enc))  # c0 bb 78 -> -123456
