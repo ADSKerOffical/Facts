@@ -1,0 +1,53 @@
+MurmurHash
+   MurmurHash – это быстрая некриптографическая хеш-функция с хорошим распределением битов (лавинным эффектом) и минимумом коллизий
+      Её используют для хеш-таблиц, фильтров Блума, шардирования данных и дедупликации, но не для паролей или защиты данных (хеш легко обратить или подобрать коллизию)
+      
+      Скрипт на Python:
+def murmurhash3_32(data: bytes | str, seed: int = 0) -> int:
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+
+    c1 = 0xCC9E2D51
+    c2 = 0x1B873593
+    h = seed & 0xFFFFFFFF
+    length = len(data)
+
+    # Обработка блоков по 4 байта
+    for i in range(0, length - (length % 4), 4):
+        k = int.from_bytes(data[i : i + 4], "little")
+        k = (k * c1) & 0xFFFFFFFF
+        k = ((k << 15) | (k >> 17)) & 0xFFFFFFFF
+        k = (k * c2) & 0xFFFFFFFF
+
+        h ^= k
+        h = ((h << 13) | (h >> 19)) & 0xFFFFFFFF
+        h = (h * 5 + 0xE6546B64) & 0xFFFFFFFF
+
+    # Обработка оставшихся 1–3 байт (хвост)
+    tail = data[length - (length % 4) :]
+    k = 0
+    if len(tail) == 3:
+        k ^= tail[2] << 16
+    if len(tail) >= 2:
+        k ^= tail[1] << 8
+    if len(tail) >= 1:
+        k ^= tail[0]
+        k = (k * c1) & 0xFFFFFFFF
+        k = ((k << 15) | (k >> 17)) & 0xFFFFFFFF
+        k = (k * c2) & 0xFFFFFFFF
+        h ^= k
+
+    # Финализация (перемешивание битов)
+    h ^= length
+    h ^= h >> 16
+    h = (h * 0x85EBCA6B) & 0xFFFFFFFF
+    h ^= h >> 13
+    h = (h * 0xC2B2AE35) & 0xFFFFFFFF
+    h ^= h >> 16
+
+    return h
+
+
+# Пример использования
+print(hex(murmurhash3_32("hello world")))        # 0x5e928f0f
+print(hex(murmurhash3_32(b"test", seed=42)))     # 0x3b8685c3
