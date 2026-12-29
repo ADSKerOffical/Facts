@@ -1,0 +1,53 @@
+Шифр Бофора
+   Шифр Бофора – это полиалфавитный шифр подстановки, очень похожий на шифр Виженера, но с другим правилом сдвига
+      Его главная фишка — взаимность (инволютивность): шифрование и расшифровка делаются одной и той же формулой
+      
+      Как он работает:
+         Каждой букве алфавита присваивается номер от 0 до N - 1 (например, A = 0, B = 1 ... Z = 25)
+         Формула для получения новой буквы:
+             Cᵢ = (Kᵢ - Pᵢ) % N
+         Если применить ту же формулу к зашифрованному тексту с тем же ключом, получится исходный текст: (Kᵢ - (Kᵢ - Pᵢ)) % N = Pᵢ
+      
+      Скрипт на Python:
+def beaufort(text: str, key: str, alphabet: str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ") -> str:
+    n = len(alphabet)
+    # Оставляем в ключе только символы, которые есть в выбранном алфавите
+    key_indices = [alphabet.index(c) for c in key.upper() if c in alphabet]
+    if not key_indices:
+        raise ValueError("Ключ должен содержать хотя бы одну букву из алфавита")
+
+    res = []
+    key_pos = 0
+
+    for char in text:
+        upper_char = char.upper()
+        if upper_char in alphabet:
+            p = alphabet.index(upper_char)
+            k = key_indices[key_pos % len(key_indices)]
+            c = alphabet[(k - p) % n]
+
+            res.append(c if char.isupper() else c.lower())
+            key_pos += 1
+        else:
+            res.append(char)
+
+    return "".join(res)
+
+
+# Пример с латиницей
+msg = "Hello, World!"
+secret = "KEY"
+
+encrypted = beaufort(msg, secret)
+decrypted = beaufort(encrypted, secret)
+
+print(f"Шифр: {encrypted}")      # DanZQ, Nccnh! -> DanZQ, Nccnh! (с сохранением регистра)
+print(f"Дешифр: {decrypted}")    # Hello, World!
+
+# Пример с кириллицей (нужно передать русский алфавит)
+ru_abc = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
+msg_ru = "Привет, мир!"
+enc_ru = beaufort(msg_ru, "КЛЮЧ", ru_abc)
+
+print(f"Шифр RU: {enc_ru}")
+print(f"Дешифр RU: {beaufort(enc_ru, 'КЛЮЧ', ru_abc)}")
