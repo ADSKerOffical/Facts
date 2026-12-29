@@ -1,0 +1,126 @@
+LZ4
+   LZ4 – это сверхбыстрый алгоритм сжатия данных без потерь из семейства LZ77, который делает ставку на максимальную скорость распаковки (часто быстрее чтения с диска или оперативной памяти) за счёт чуть меньшей степени сжатия по сравнению с Zstd или Gzip
+      Данные разбиваются на последовательности (sequences). Каждая последовательность состоит из:
+         Токена (1 байт): старшие 4 бита — длина несжатых данных (литералов), младшие 4 бита — длина совпадения из прошлого текста (match_length - 4, так как минимальное совпадение в LZ4 — 4 байта)
+         Дополнительных байтов длины литералов (если их ≥ 15: прибавляются байты по 255, пока не встретится байт < 255)
+         Самих литералов (байтов, которые копируются как есть)
+         Смещения (offset, 2 байта, little-endian): на сколько байт назад отступить в уже распакованном буфере, чтобы скопировать повторяющийся кусок (от 1 до 65535)
+         Дополнительных байтов длины совпадения (если match_length - 4 >= 15, по тому же принципу с 255)
+      
+      Скрипт Python:
+def lz4_compress(data: bytes) -> bytes:
+    n = len(data)
+    if n == 0:
+        return b""
+
+    out = bytearray()
+    anchor = 0  # начало текущих несжатых литералов
+    i = 0
+    seen = {}   # хеш-таблица 4-байтных кусков -> позиция
+
+    def write_len(length: int):
+        while length >= 255:
+            out.append(255)
+            length -= 255
+        out.append(length)
+
+    # По спецификации LZ4 последние 5 байт всегда остаются литералами
+    limit = n - 5
+    while i < limit:
+        seq = data[i : i + 4]
+        match_pos = seen.get(seq)
+        seen[seq] = i
+
+        # Проверяем, есть ли совпадение в пределах окна 64 КБ (65535 байт)
+        if match_pos is not None and (i - match_pos) <= 65535:
+            offset = i - match_pos
+
+            # Считаем полную длину совпадения
+            match_len = 4
+            while i + match_len < limit and data[match_pos + match_len] == data[i + match_len]:
+                match_len += 1
+
+            lit_len = i - anchor
+            ml_code = match_len - 4
+
+            # Формируем байт токена
+            token = (min(lit_len, 15) << 4) | min(ml_code, 15)
+            out.append(token)
+
+            if lit_len >= 15:
+                write_len(lit_len - 15)
+
+            out.extend(data[anchor:i])
+            out.extend(offset.to_bytes(2, "little"))
+
+            if ml_code >= 15:
+                write_len(ml_code - 15)
+
+            i += match_len
+            anchor = i
+        else:
+            i += 1
+
+    # Хвост: оставшиеся литералы в конце блока
+    lit_len = n - anchor
+    out.append(min(lit_len, 15) << 4)
+    if lit_len >= 15:
+        write_len(lit_len - 15)
+    out.extend(data[anchor:])
+
+    return bytes(out)
+
+
+def lz4_decompress(src: bytes) -> bytes:
+    n = len(src)
+    if n == 0:
+        return b""
+
+    out = bytearray()
+    i = 0
+
+    def read_len(val: int) -> int:
+        nonlocal i
+        if val == 15:
+            while True:
+                b = src[i]
+                i += 1
+                val += b
+                if b != 255:
+                    break
+        return val
+
+    while i < n:
+        token = src[i]
+        i += 1
+
+        # 1. Читаем и копируем литералы
+        lit_len = read_len(token >> 4)
+        out.extend(src[i : i + lit_len])
+        i += lit_len
+
+        # Если дошли до конца входного потока — это был последний блок литералов
+        if i >= n:
+            break
+
+        # 2. Читаем смещение и длину совпадения
+        offset = int.from_bytes(src[i : i + 2], "little")
+        i += 2
+        match_len = read_len(token & 0x0F) + 4
+
+        # 3. Копируем из уже распакованного буфера (побайтово на случай overlap)
+        start = len(out) - offset
+        for j in range(match_len):
+            out.append(out[start + j])
+
+    return bytes(out)
+
+
+# Пример проверки
+if __name__ == "__main__":
+    raw = b"Hello LZ4! " * 20 + b"Unique tail."
+    packed = lz4_compress(raw)
+    unpacked = lz4_decompress(packed)
+
+    print(f"Было: {len(raw)} байт -> Стало: {len(packed)} байт")
+    assert raw == unpacked, "Ошибка распаковки!"
