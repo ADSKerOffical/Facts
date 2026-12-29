@@ -1,6 +1,34 @@
 A1Z26
-   A1Z26 – это не столько шифр, сколько система кодирования букв в числа
-      Каждой букве присваивается её порядковый номер в алфавите: A = 1, B = 2, ... Z = 26
-      Например:
-         CAT → 3-1-20
-         HELLO → 8-5-12-12-15
+   A1Z26 – это простейший шифр подстановки, в котором каждая буква алфавита заменяется на её порядковый номер (A = 1, B = 2, ..., Z = 26)
+      Регистр букв обычно игнорируется, а числа разделяются дефисами или пробелами, чтобы отличать, например, 12 (L) от 1-2 (A, B)
+      
+      Скрипт на Python:
+def encode_a1z26(text: str) -> str:
+    result = []
+    for char in text.upper():
+        if 'A' <= char <= 'Z':
+            result.append(str(ord(char) - 64))
+        elif char == ' ':
+            result.append(' ')
+    return '-'.join(result).replace('- -', ' ')
+
+
+def decode_a1z26(code: str) -> str:
+    words = code.split(' ')
+    decoded_words = []
+    for word in words:
+        chars = []
+        for num in word.split('-'):
+            if num.isdigit() and 1 <= int(num) <= 26:
+                chars.append(chr(int(num) + 64))
+        decoded_words.append(''.join(chars))
+    return ' '.join(decoded_words)
+
+
+# Пример использования
+msg = "HELLO WORLD"
+encoded = encode_a1z26(msg)
+decoded = decode_a1z26(encoded)
+
+print("Зашифровано:", encoded)  # 8-5-12-12-15 23-15-18-12-4
+print("Расшифровано:", decoded) # HELLO WORLD
