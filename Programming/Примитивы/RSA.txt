@@ -1,0 +1,52 @@
+RSA
+   RSA – это асимметричный криптографический алгоритм, который использует пару ключей: публичный (открытый) для шифрования данных и приватный (закрытый) для их расшифровки
+      Безопасность алгоритма основана на вычислительной сложности факторизации (разложения на множители) больших простых чисел
+      
+      Как это работает:
+         1. Берутся два простых числа p и q
+         2. Вычисляется модуль n = p × q и функция Эйлера φ(n) = (p - 1)(q - 1)
+         3. Выбирается открытая экспонента e (взаимно простая с φ(n), обычно 65537)
+         4. Вычисляется секретная экспонента d — обратное число к e по модулю φ(n)
+         5. Шифрование: c = m^e % n. Расшифровка: m = c^d % n
+      
+      Скрипт на Python:
+      
+import math
+def generate_keys(p: int, q: int):
+    n = p * q
+    phi = (p - 1) * (q - 1)
+    
+    # Выбираем e, взаимно простое с phi
+    e = 65537
+    if math.gcd(e, phi) != 1:
+        e = 3
+        while math.gcd(e, phi) != 1:
+            e += 2
+            
+    # В Python 3.8+ pow(e, -1, phi) сам находит модульное обратное d
+    d = pow(e, -1, phi)
+    
+    # (публичный ключ, приватный ключ)
+    return (e, n), (d, n)
+
+def encrypt(text: str, pub_key: tuple) -> list[int]:
+    e, n = pub_key
+    return [pow(ord(char), e, n) for char in text]
+
+def decrypt(cipher: list[int], priv_key: tuple) -> str:
+    d, n = priv_key
+    return "".join(chr(pow(num, d, n)) for num in cipher)
+
+# --- Пример работы ---
+# Берем два простых числа (в реальности они длиной в сотни цифр)
+p, q = 61, 53
+public_key, private_key = generate_keys(p, q)
+
+message = "Hello, RSA!"
+encrypted = encrypt(message, public_key)
+decrypted = decrypt(encrypted, private_key)
+
+print(f"Публичный ключ: {public_key}")
+print(f"Приватный ключ: {private_key}")
+print(f"Зашифровано:    {encrypted}")
+print(f"Расшифровано:   {decrypted}")
