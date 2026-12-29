@@ -1,0 +1,27 @@
+Дескрипторы
+   Дескрипторы – это объекты, которые перехватывают и настраивают чтение, запись и удаление атрибутов у другого класса через протокол магических методов __get__, __set__ и __delete__
+      Дескриптор обычно кладут в атрибут класса (а не экземпляра). Пример дескрипторов:
+         __get__(self, instance, owner) — вызывается при чтении obj.attr или Class.attr (когда обращаются к классу, instance равен None, поэтому в таких случаях часто возвращают self)
+         __set__(self, instance, value) — вызывается при присваивании obj.attr = value
+         __delete__(self, instance) — вызывается при del obj.attr
+         __set_name__(self, owner, name) — вызывается при создании класса и автоматически отдаёт дескриптору имя поля, чтобы не дублировать его вручную
+      
+      Пример скрипта:
+ class PositiveInt:
+    def __set_name__(self, owner, name):
+        self.name = name
+
+    def __get__(self, instance, owner):
+        if instance is None:
+            return self
+        return instance.__dict__.get(self.name)
+
+    def __set__(self, instance, value):
+        if not isinstance(value, int) or value <= 0:
+            raise ValueError(f"{self.name} должен быть положительным int")
+        instance.__dict__[self.name] = value
+
+class Config:
+    port = PositiveInt()
+    
+      
