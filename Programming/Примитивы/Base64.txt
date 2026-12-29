@@ -1,0 +1,60 @@
+Base64
+   Base64 – это способ кодирования произвольных бинарных данных (байтов) в текст с помощью 64 безопасных ASCII-символов
+      Это не шифрование (ключ не нужен, раскодировать может любой), а формат передачи данных там, где работают только с текстом (например, в JSON, XML, email или URL)
+      
+      Как это работает:
+         1. Исходные данные разбиваются на блоки по 3 байта (это 3 × 8 = 24 бита)
+         2. Эти 24 бита делятся на 4 группы по 6 бит (4 × 6 = 24)
+         3. Каждое 6-битное число (от 0 до 63) заменяется на символ из алфавита: A-Z (0–25), a-z (26–51), 0-9 (52–61), + (62), / (63)
+         4. Если в конце не хватает байтов до кратности 3, добавляются нулевые биты, а в итоговую строку дописывается знак = (паддинг), чтобы длина всегда делилась на 4
+      
+      Скрипт на Python:
+      
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+def b64_encode(data: bytes) -> str:
+    res = []
+    # Идем по байтам с шагом 3
+    for i in range(0, len(data), 3):
+        chunk = data[i:i+3]
+        pad = 3 - len(chunk)
+        # Дополняем нулями до 3 байт, если кусок неполный
+        chunk += b"\x00" * pad
+        
+        # Склеиваем 3 байта в одно 24-битное число
+        n = (chunk[0] << 16) | (chunk[1] << 8) | chunk[2]
+        
+        # Достаем четыре 6-битных индекса и берем символы из алфавита
+        for shift in (18, 12, 6, 0):
+            res.append(ALPHABET[(n >> shift) & 0x3F])
+            
+        # Заменяем лишние символы в конце на '='
+        if pad:
+            res[-pad:] = "=" * pad
+            
+    return "".join(res)
+
+def b64_decode(text: str) -> bytes:
+    pad = text.count("=")
+    # Убираем паддинг для удобства подсчета
+    clean_text = text.rstrip("=")
+    res = bytearray()
+    
+    # Идем по символам с шагом 4
+    for i in range(0, len(clean_text), 4):
+        chunk = clean_text[i:i+4]
+        n = 0
+        # Собираем 24-битное число из индексов символов
+        for idx, char in enumerate(chunk):
+            n |= ALPHABET.index(char) << (18 - idx * 6)
+            
+        # Разбиваем обратно на 3 байта
+        for shift in (16, 8, 0):
+            res.append((n >> shift) & 0xFF)
+            
+    # Отрезаем лишние нулевые байты, появившиеся из-за '='
+    return bytes(res[:-pad]) if pad else bytes(res)
+
+# Проверка
+encoded = b64_encode(b"Hello, world!")
+print("Encoded:", encoded)          # SGVsbG8sIHdvcmxkIQ==
+print("Decoded:", b64_decode(encoded)) # b'Hello, world!'
