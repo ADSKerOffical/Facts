@@ -3,3 +3,32 @@ Zalgo
     Название отсылает к интернет крипипасте 2004 года про жуткое мифическое существо Залго, чье появление сопровождается искажением реальности и текста
     Текст выглядит примерно так:
         Zalgo → Z̷̧̛͍̞̫͗à̷̙̙̖̑͜͞l̴̖̫҇̔̀͢ģ̶͎̜̾̕ö̶̡̤́̃͂̕.̴̢̱̖̌͡.̵̪̖͑̕͜.̵̛̤̀͜
+        
+    Скрипт на Python:
+import random
+
+# Диапазоны комбинируемых символов Юникода (верх, середина, низ)
+UP = [chr(i) for i in range(0x0300, 0x0315)] + [chr(i) for i in range(0x033D, 0x0346)]
+MID = [chr(i) for i in range(0x0334, 0x0339)]
+DOWN = [chr(i) for i in range(0x0316, 0x0334)] + [chr(i) for i in range(0x0347, 0x034E)]
+
+
+def zalgo(text: str, intensity: int = 3) -> str:
+    result = []
+    for char in text:
+        if char.isspace():
+            result.append(char)
+            continue
+        
+        result.append(char)
+        # Добавляем случайное количество знаков сверху, по центру и снизу
+        for pool in (UP, MID, DOWN):
+            count = random.randint(0, intensity)
+            result.extend(random.choices(pool, k=count))
+            
+    return "".join(result)
+
+
+if __name__ == "__main__":
+    sample = "Привет, мир! Zalgo text."
+    print(zalgo(sample, intensity=4))
