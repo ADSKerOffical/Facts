@@ -1,0 +1,57 @@
+Специальные методы
+   Специальные методы – это специальные методы с двойным подчёркиванием в начале и конце имени (например, __init__, __str__, __add__), которые интерпретатор вызывает автоматически при работе с операторами и встроенными функциями
+      Вместо того чтобы писать obj.to_string() или obj.plus(other), ты задаёшь поведение для print(obj) и a + b
+      
+      Вот их список:
+         __new__(cls, ...) — создаёт новый экземпляр класса (вызывается до __init__)
+         __init__(self, ...) — инициализирует уже созданный объект
+         __del__(self) — финализатор перед сборкой мусора (не стоит полагаться на точный момент вызова)
+         __repr__(self) — «официальное» строковое представление для отладки (repr(obj))
+         __str__(self) — читаемое представление для вывода пользователю (str(obj), print(obj))
+         __format__(self, spec) — форматирование через format() и f-строки
+         __bytes__(self) — представление в виде bytes (bytes(obj))
+         __hash__(self) — хэш для hash(), ключей dict и элементов set
+         __dir__(self) — список атрибутов для dir(obj)
+         __sizeof__(self) — размер объекта в байтах для sys.getsizeof()
+         __eq__, __ne__ — == и !=
+         __lt__, __le__, __gt__, __ge__ — <, <=, >, >=
+         __bool__(self) — истинность объекта в if и bool(obj) (если нет, используется __len__)
+         __int__(self), __float__(self), __complex__(self) — приведение к числам
+         __index__(self) — целое число для индексации и срезов (например, в operator.index())
+         __getattribute__(self, name) — перехватывает любой доступ к атрибуту (осторожно с рекурсией)
+         __getattr__(self, name) — вызывается, только если обычный атрибут не найден
+         __setattr__(self, name, value) — запись атрибута (obj.x = v)
+         __delattr__(self, name) — удаление атрибута (del obj.x)
+         __get__, __set__, __delete__ — протокол дескрипторов (на нём работают @property, методы и часть ORM)
+         __len__(self) — len(obj)
+         __getitem__(self, key) — чтение по индексу/ключу/срезу obj[k]
+         __setitem__(self, key, value) — запись obj[k] = v
+         __delitem__(self, key) — удаление del obj[k]
+         __missing__(self, key) — запасной ключ в подклассах dict, когда ключа нет
+         __contains__(self, item) — проверка item in obj
+         __iter__(self) — возвращает итератор для for и iter()
+         __next__(self) — следующий элемент итератора (или StopIteration)
+         __reversed__(self) — обратный обход для reversed(obj)
+         __call__(self, *args, **kwargs) — делает объект вызываемым как функцию obj()
+         __enter__(self), __exit__(self, exc_type, exc, tb) — контекстный менеджер with
+         __aenter__, __aexit__, __aiter__, __anext__ — асинхронные аналоги для async with и async for
+         __instancecheck__, __subclasscheck__ — кастомизация isinstance() и issubclass() (обычно задаются в метаклассе)
+      
+      Пример:
+      
+class Vec2:
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+
+    def __add__(self, other):
+        if not isinstance(other, Vec2):
+            return NotImplemented
+        return Vec2(self.x + other.x, self.y + other.y)
+
+    def __repr__(self):
+        return f"Vec2({self.x!r}, {self.y!r})"
+      
+      Здесь Vec2(1, 2) + Vec2(3, 4) превращается в вызов __add__ и возвращает Vec2(4, 6)
+      В __iadd__ и подобных возвращай self, иначе после a += b в переменной окажется None
+      Своё имя в dunder не придумывай — это зона протоколов языка и будущих версий Python
+      Не вызывай их напрямую в обычном коде — для этого есть синтаксис и встроенные функции (len(x), str(x), x + y)
