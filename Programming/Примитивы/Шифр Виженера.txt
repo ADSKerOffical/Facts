@@ -1,0 +1,49 @@
+Шифр Виженера
+   Шифр Виженера – это полиалфавитный шифр подстановки, где каждая буква исходного текста сдвигается по алфавиту на величину, заданную соответствующей буквой ключевого слова
+      В отличие от простого шифра Цезаря, здесь сдвиг постоянно меняется, поэтому одна и та же буква текста в разных местах шифруется по-разному
+      
+      Как работает:
+         1. Ключевое слово циклически повторяется до длины исходного текста
+         2. Каждой букве алфавита присваивается индекс от 0 до N - 1 (где N— длина алфавита)
+         3. Шифрование: (Pᵢ + Kᵢ) % N
+         4. Расшифровка: (Cᵢ - Kᵢ + N) % N
+      Где Pᵢ — индекс буквы текста, Cᵢ — индекс зашифрованной буквы, Kᵢ — индекс буквы ключа)
+      
+      Скрипт на Python:
+ALPHABET = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя"
+def vigenere(text: str, key: str, decrypt: bool = False) -> str:
+  n = len(ALPHABET)
+  key = [ALPHABET.index(c) for c in key.lower() if c in ALPHABET]
+  if not key:
+    return text
+
+  result = []
+  key_idx = 0
+
+  for char in text:
+    lower_char = char.lower()
+    if lower_char in ALPHABET:
+      shift = key[key_idx % len(key)]
+      if decrypt:
+        shift = -shift
+
+      new_idx = (ALPHABET.index(lower_char) + shift) % n
+      new_char = ALPHABET[new_idx]
+
+      result.append(new_char.upper() if char.isupper() else new_char)
+      key_idx += 1
+    else:
+      result.append(char)
+
+  return "".join(result)
+
+
+# Пример использования
+msg = "Привет, мир! Это тест."
+secret_key = "ключ"
+
+encrypted = vigenere(msg, secret_key)
+decrypted = vigenere(encrypted, secret_key, decrypt=True)
+
+print(f"Шифр:       {encrypted}")
+print(f"Расшифровка: {decrypted}")
