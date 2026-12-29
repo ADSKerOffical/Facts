@@ -1,0 +1,87 @@
+Punycode 
+   Punycode – это алгоритм кодирования, который переводит строки из символов Unicode (например, кириллицу или эмодзи) в базовый набор ASCII (a-z, 0-9, -) для работы в системе доменных имен (DNS)
+      Старые протоколы интернета понимают только латиницу, цифры и дефис. Чтобы браузер мог открыть домен вроде пример.рф, он преобразует его в вид с префиксом xn-- — получится xn--e1afmkfd.xn--p1ai
+      
+      Как это работает:
+         1) Разделение: из строки вытаскиваются все обычные ASCII-символы и ставятся в начало. Если они были, в конец этой части добавляется дефис -
+         2) Дельта-кодирование: не-ASCII символы сортируются по их кодам Unicode. Для каждого символа вычисляется смещение (дельта) от предыдущего символа и текущей позиции в строке
+         3) Обобщенная система счисления: полученные числа-дельты сжимаются с помощью базовых символов (a-z, 0-9) с переменным порогом (bias), чтобы короткие смещения занимали минимум места
+      
+      Скрипт на Python:
+      
+"пример.рф".encode("idna").decode("ascii") # 'xn--e1afmkfd.xn--p1ai' . Да, вот так просто
+
+      Ну ладно, вот чистый код:
+      
+BASE = 36
+TMIN, TMAX = 1, 26
+SKEW, DAMP = 38, 700
+INITIAL_BIAS = 72
+INITIAL_N = 128
+
+def adapt(delta, numpoints, firsttime):
+    delta = delta // DAMP if firsttime else delta // 2
+    delta += delta // numpoints
+    k = 0
+    while delta > ((BASE - TMIN) * TMAX) // 2:
+        delta //= BASE - TMIN
+        k += BASE
+    return k + (((BASE - TMIN + 1) * delta) // (delta + SKEW))
+
+def encode_digit(d):
+    return chr(d + 97 if d < 26 else d + 22) # a-z (0-25), 0-9 (26-35)
+
+def punycode_encode(text):
+    # 1. Выбираем базовые ASCII символы
+    output = [c for c in text if ord(c) < 128]
+    h = b = len(output)
+    if b > 0:
+        output.append('-')
+
+    n = INITIAL_N
+    delta = 0
+    bias = INITIAL_BIAS
+    input_len = len(text)
+
+    # 2. Кодируем не-ASCII символы по возрастанию их кода
+    while h < input_len:
+        m = min(ord(c) for c in text if ord(c) >= n)
+        delta += (m - n) * (h + 1)
+        n = m
+
+        for c in text:
+            code = ord(c)
+            if code < n:
+                delta += 1
+            elif code == n:
+                q = delta
+                k = BASE
+                while True:
+                    t = TMIN if k <= bias else (TMAX if k >= bias + TMAX else k - bias)
+                    if q < t:
+                        break
+                    output.append(encode_digit(t + (q - t) % (BASE - t)))
+                    q = (q - t) // (BASE - t)
+                    k += BASE
+                output.append(encode_digit(q))
+                bias = adapt(delta, h + 1, h == b)
+                delta = 0
+                h += 1
+        delta += 1
+        n += 1
+
+    return ''.join(output)
+
+def domain_to_punycode(domain):
+    parts = []
+    for label in domain.split('.'):
+        # Если есть символы вне ASCII, кодируем и добавляем xn--
+        if any(ord(c) >= 128 for c in label):
+            parts.append('xn--' + punycode_encode(label))
+        else:
+            parts.append(label)
+    return '.'.join(parts)
+
+# Проверка
+print(domain_to_punycode("пример.рф"))     # xn--e1afmkfd.xn--p1ai
+print(domain_to_punycode("рязань62.рф"))   # xn--62-6kca8b3a5f.xn--p1ai
