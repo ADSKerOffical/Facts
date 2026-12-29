@@ -1,0 +1,49 @@
+HMAC
+   HMAC – это криптографический код аутентификации сообщения, который использует хеш-функцию (например, SHA-256) и секретный ключ для проверки целостности и подлинности данных
+      Обычный хеш hash(ключ + сообщение) уязвим к атаке удлинения (Length Extension Attack). HMAC решает эту проблему, хешируя данные дважды с использованием двух производных ключей (ipad и opad)
+      
+      Как это работает:
+         1. Выравнивание ключа до размера блока хеш-функции (для SHA-256 это 64 байта):
+	            Если ключ длиннее 64 байт — берем от него хеш
+	            Если ключ короче 64 байт — дополняем его справа нулевыми байтами (\x00) до 64 байт
+         2. Создание внутреннего и внешнего ключей:
+	            i_key_pad — побитовый XOR выровненного ключа с байтом 0x36 (повторенным 64 раза)
+	           o_key_pad — побитовый XOR выровненного ключа с байтом 0x5c (повторенным 64 раза)
+         3. Двойное хеширование по формуле: HMAC(K, m) = H(K' ⊕ opad) || H(K' ⊕ ipad || m)
+      
+      Скрипт на Python:
+      
+import hashlib
+def hmac_sha256(key: bytes, message: bytes) -> bytes:
+    block_size = 64  # Размер блока для SHA-256 (в байтах)
+
+    # 1. Приводим ключ к длине block_size (64 байта)
+    if len(key) > block_size:
+        key = hashlib.sha256(key).digest()
+    if len(key) < block_size:
+        key = key + b"\x00" * (block_size - len(key))
+
+    # 2. Делаем XOR ключа с константами ipad (0x36) и opad (0x5c)
+    i_key_pad = bytes(b ^ 0x36 for b in key)
+    o_key_pad = bytes(b ^ 0x5C for b in key)
+
+    # 3. Внутренний хеш: hash(i_key_pad + message)
+    inner_hash = hashlib.sha256(i_key_pad + message).digest()
+
+    # 4. Внешний хеш: hash(o_key_pad + inner_hash)
+    return hashlib.sha256(o_key_pad + inner_hash).digest()
+
+
+# --- Проверка работы ---
+if __name__ == "__main__":
+    import hmac
+
+    secret = b"my_secret_key"
+    msg = b"hello world"
+
+    my_mac = hmac_sha256(secret, msg).hex()
+    std_mac = hmac.new(secret, msg, hashlib.sha256).hexdigest()
+
+    print("Своя реализация:", my_mac)
+    print("Стандартный hmac:", std_mac)
+    assert my_mac == std_mac
