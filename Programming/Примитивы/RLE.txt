@@ -1,0 +1,22 @@
+RLE
+   RLE – это простейший алгоритм сжатия данных без потерь, который заменяет подряд идущие одинаковые символы (или байты) на пару «количество повторений + сам символ»
+      Например, строка AAAAABBBCCDAA превращается в 5A3B2C1D2A
+      Метод отлично работает на данных с длинными однородными участками (простая графика, иконки, монохромные изображения), но может даже увеличить размер файла, если символы постоянно чередуются
+      
+      Скрипт на Python:
+from itertools import groupby
+import re
+
+def rle_encode(data: str) -> str:
+    return "".join(f"{len(list(group))}{char}" for char, group in groupby(data))
+
+def rle_decode(data: str) -> str:
+    return "".join(char * int(count) for count, char in re.findall(r"(\d+)(.)", data))
+
+# Пример работы
+text = "WWWWWWWWWWWWBWWWWWWWWWWWWBBBWWWWWWWWWWWWWWWWWWWWWWWWB"
+encoded = rle_encode(text)
+decoded = rle_decode(encoded)
+
+print("Сжато: ", encoded)  # 12W1B12W3B24W1B
+print("Исходно:", decoded)  # Совпадает с text
