@@ -1,0 +1,48 @@
+Взаимодействие с HTML
+   JavaScript взаимодействует с HTML через DOM (Document Object Model) — дерево элементов, которое браузер строит из разметки, а подключить скрипт проще всего через внешний файл с атрибутом defer
+   Например, внешний файл с defer (основной вариант): грузится параллельно с HTML, не блокирует отрисовку и запускается уже после разбора DOM
+   
+   Пример в HTML:
+      <script src="./app.js" defer></script>
+   
+   async: тоже грузится параллельно, но выполняется сразу после скачивания (порядок не гарантирован) — подходит для независимых скриптов вроде аналитики
+   Встроенный <script> удобно для быстрых тестов, но в больших проектах мешает поддержке; инлайн-обработчики вроде onclick="..." лучше не использовать
+   
+   Для взаимодействия с HTML используют встроенный объект document
+   Как можно взаимодействовать:
+      1) По айди
+          Например в HTML сделали так:
+             <h1 id="title">Привет!</h1>
+             <input id="name-input" type="text" placeholder="Введи имя">
+             <button id="btn">Обновить</button>
+             
+          id это и есть айди. Чтобы получить ссылку на объект используется document.getElementById
+          В зависимости от объекта у него будут разные методы (можно проверить через console.dir(document.getElementById('myId')); )
+          
+          Пример обработчика при нажатии:
+              const title = document.getElementById('title');
+              const input = document.getElementById('name-input');
+              const btn = document.getElementById('btn');
+
+              btn.addEventListener('click', () => {
+                const name = input.value.trim();
+                title.textContent = name ? `Привет, ${name}!` : 'Привет!';
+                title.style.color = '#2b6cb0';
+              });
+      2) По тегам
+          Для этого используется document.getElementsByTagName(tagName)
+          Возвращает селекцию (таблицу)
+          
+          Например в HTML указано так:
+             <p></p>
+             
+          И document.getElementsByTagName('p') вернёт все элементы с тегом p
+      3) По классу
+          Для этого используется document.getElementsByClassName(className)
+          
+          Например в HTML указано так:
+             <button class="btn primary"></button>
+             
+          И document.getElementsByClassName('btn') — получит этот элемент
+      
+   
