@@ -1,0 +1,69 @@
+Geohash
+   Geohash – это система геокодирования, которая сжимает пару координат (широту и долготу) в короткую буквенно-цифровую строку (используется свой алфавит base32 без букв a, i, l, o)
+      Как это работает:
+      
+      Скрипт на Python:
+         1. Весь мир делится пополам по долготе [-180, 180] и по широте [-90, 90]
+         2. Если координата попадает в левую/нижнюю половину — записывается бит 0, если в правую/верхнюю — 1
+         3. Биты чередуются: чётные позиции — долгота, нечётные — широта
+         4. Каждые 5 бит переводятся в один символ из спец-алфавита. Чем длиннее строка, тем меньше квадрат на карте и выше точность
+
+BASE32 = "0123456789bcdefghjkmnpqrstuvwxyz"
+def geohash_encode(lat: float, lon: float, precision: int = 12) -> str:
+    lat_range, lon_range = [-90.0, 90.0], [-180.0, 180.0]
+    bits, bit_count, is_lon = 0, 0, True
+    res = []
+
+    while len(res) < precision:
+        if is_lon:
+            mid = (lon_range[0] + lon_range[1]) / 2
+            if lon >= mid:
+                bits = (bits << 1) | 1
+                lon_range[0] = mid
+            else:
+                bits <<= 1
+                lon_range[1] = mid
+        else:
+            mid = (lat_range[0] + lat_range[1]) / 2
+            if lat >= mid:
+                bits = (bits << 1) | 1
+                lat_range[0] = mid
+            else:
+                bits <<= 1
+                lat_range[1] = mid
+
+        is_lon = not is_lon
+        bit_count += 1
+
+        if bit_count == 5:
+            res.append(BASE32[bits])
+            bits, bit_count = 0, 0
+
+    return "".join(res)
+
+
+def geohash_decode(gh: str) -> tuple[float, float]:
+    lat_range, lon_range = [-90.0, 90.0], [-180.0, 180.0]
+    is_lon = True
+
+    for char in gh.lower():
+        idx = BASE32.index(char)
+        for i in range(4, -1, -1):
+            bit = (idx >> i) & 1
+            if is_lon:
+                mid = (lon_range[0] + lon_range[1]) / 2
+                lon_range[1 - bit] = mid
+            else:
+                mid = (lat_range[0] + lat_range[1]) / 2
+                lat_range[1 - bit] = mid
+            is_lon = not is_lon
+
+    lat = (lat_range[0] + lat_range[1]) / 2
+    lon = (lon_range[0] + lon_range[1]) / 2
+    return round(lat, 6), round(lon, 6)
+
+
+# Пример
+code = geohash_encode(54.6295, 39.7425, precision=8)
+print("Geohash:", code)                 # ucfv454b
+print("Декод:  ", geohash_decode(code)) # (54.629431, 39.742527)
