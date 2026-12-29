@@ -1,0 +1,41 @@
+HEX
+   HEX – это система с основанием 16, которая использует цифры 0–9 и буквы A–F (где A=10, ..., F=15)
+      В программировании и криптографии она нужна для компактной и читаемой записи байтов: один байт (8 бит, числа от 0 до 255) всегда записывается ровно двумя HEX-символами (например, 255 = ff, 10 = 0a)
+      
+      Скрипт на Python:
+      
+HEX_CHARS = "0123456789abcdef"
+def to_hex(data: str | bytes) -> str:
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+
+    result = []
+    for byte in data:
+        high = byte >> 4  # Первые 4 бита (деление на 16)
+        low = byte & 0x0F  # Последние 4 бита (остаток от деления на 16)
+        result.append(HEX_CHARS[high] + HEX_CHARS[low])
+
+    return "".join(result)
+
+
+def from_hex(hex_str: str) -> bytes:
+    hex_str = hex_str.lower().replace(" ", "")
+    if len(hex_str) % 2 != 0:
+        raise ValueError("Длина HEX-строки должна быть четной")
+
+    result = bytearray()
+    for i in range(0, len(hex_str), 2):
+        high = HEX_CHARS.index(hex_str[i])
+        low = HEX_CHARS.index(hex_str[i + 1])
+        byte = (high << 4) | low  # Собираем два полубайта обратно в байт
+        result.append(byte)
+
+    return bytes(result)
+
+
+# --- Проверка ---
+encoded = to_hex("Привет, HEX!")
+print("HEX:", encoded)
+
+decoded = from_hex(encoded)
+print("Текст:", decoded.decode("utf-8"))
