@@ -1,0 +1,36 @@
+Менеджеры контекста
+   Менеджеры контекста – это объекты, которые задают правила входа в блок кода и гарантированной уборки после него (обычно через оператор with), даже если внутри упало исключение
+      По сути это более чистый аналог связки try ... finally для парных операций (по аналогии с RAII в C++, только привязанный к области действия блока with, а не к деструктору объекта)
+      
+      Работает это так:
+         Протокол строится на двух магических методах:
+            __enter__(self) — выполняется при входе в with; настраивает ресурс и возвращает значение, которое попадёт в переменную после as (или None)
+            __exit__(self, exc_type, exc_val, exc_tb) — вызывается при выходе из блока. Если вернуть True, исключение погасится; если False / None — пробросится дальше
+         
+class FileGuard:
+    def __init__(self, path, mode="r"):
+        self.path, self.mode = path, mode
+
+    def __enter__(self):
+        self.fp = open(self.path, self.mode)
+        return self.fp
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if self.fp:
+            self.fp.close()
+        return False
+        
+      Не всегда нужно писать класс — генератор с yield и декоратором @contextmanager (из contextlib) делает то же самое
+      Важно оборачивать yield в try ... finally: исключение из тела with вбрасывается в точку yield, и без finally очистка не сработает
+      
+from contextlib import contextmanager
+import time
+
+@contextmanager
+def timer():
+    start = time.perf_counter()
+    try:
+        yield
+    finally:
+        print(f"{time.perf_counter() - start:.6f}s")
+      
