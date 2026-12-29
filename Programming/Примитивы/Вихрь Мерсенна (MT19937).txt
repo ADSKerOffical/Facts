@@ -1,0 +1,60 @@
+Вихрь Мерсенна 
+   Вихрь Мерсенна – это самый популярный алгоритм генерации псевдослучайных чисел (ГПСЧ), который используется по умолчанию в модуле random в Python, а также в C++, PHP и многих других языках
+      Его название связано с тем, что период повторения последовательности равен простому числу Мерсенна: 2^¹⁹⁹³⁷ - 1. Для обычной версии (MT19937) алгоритм хранит внутреннее состояние из 624 32-битных чисел
+      Алгоритм не является криптографически стойким. Поскольку операции закалки обратимы, перехватив 624 последовательных 32-битных вывода, можно полностью восстановить внутреннее состояние генератора и предсказать все будущие (и прошлые) числа. Для криптографии используют os.urandom
+      
+      Скрипт на Python:
+class MersenneTwister:
+    def __init__(self, seed=5489):
+        # Константы для MT19937
+        self.w, self.n, self.m, self.r = 32, 624, 397, 31
+        self.a = 0x9908B0DF
+        self.u, self.d = 11, 0xFFFFFFFF
+        self.s, self.b = 7, 0x9D2C5680
+        self.t, self.c = 15, 0xEFC60000
+        self.l = 18
+        self.f = 1812433253
+
+        self.MT = [0] * self.n
+        self.index = self.n
+        self.lower_mask = (1 << self.r) - 1
+        self.upper_mask = (~self.lower_mask) & 0xFFFFFFFF
+
+        # Инициализация состояния из seed
+        self.MT[0] = seed & 0xFFFFFFFF
+        for i in range(1, self.n):
+            temp = self.f * (self.MT[i - 1] ^ (self.MT[i - 1] >> (self.w - 2))) + i
+            self.MT[i] = temp & 0xFFFFFFFF
+
+    def _twist(self):
+        for i in range(self.n):
+            x = (self.MT[i] & self.upper_mask) + (self.MT[(i + 1) % self.n] & self.lower_mask)
+            xA = x >> 1
+            if x % 2 != 0:
+                xA ^= self.a
+            self.MT[i] = self.MT[(i + self.m) % self.n] ^ xA
+        self.index = 0
+
+    def extract_number(self):
+        if self.index >= self.n:
+            self._twist()
+
+        # Закалка (Tempering)
+        y = self.MT[self.index]
+        y ^= (y >> self.u) & self.d
+        y ^= (y << self.s) & self.b
+        y ^= (y << self.t) & self.c
+        y ^= (y >> self.l)
+
+        self.index += 1
+        return y & 0xFFFFFFFF
+
+    def random(self):
+        # Возвращает float от 0.0 до 1.0
+        return self.extract_number() / 4294967296.0
+
+
+# Пример использования
+rng = MersenneTwister(seed=42)
+print("Случайное 32-битное число:", rng.extract_number())
+print("Случайный float:", rng.random())
