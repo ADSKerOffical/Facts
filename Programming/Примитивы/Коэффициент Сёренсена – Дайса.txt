@@ -1,0 +1,25 @@
+Коэффициент Сёренсена — Дайса
+   Коэффициент Сёренсена — Дайса – это мера сходства двух множеств, которая принимает значения от 0 (нет общих элементов) до 1 (множества полностью идентичны)
+      Формула выглядит вот так:
+         DSC = 2|A ∩ B| / (|A| + |B|)
+            |A ∩ B| – количество общих элементов в обоих наборах
+            |A| + |B| – сумма размеров обоих наборов
+      
+      Скрипт на Python:
+def dice_coefficient(a, b) -> float:
+    set_a, set_b = set(a), set(b)
+    if not set_a and not set_b:
+        return 1.0
+    intersection = len(set_a & set_b)
+    return (2.0 * intersection) / (len(set_a) + len(set_b))
+
+# Пример 1: сравнение списков или множеств
+print(dice_coefficient([1, 2, 3, 4], [3, 4, 5, 6]))  # 0.5
+
+# Пример 2: нечеткое сравнение строк (по биграммам)
+def dice_str(s1: str, s2: str) -> float:
+    bigrams1 = [s1[i:i+2] for i in range(len(s1) - 1)]
+    bigrams2 = [s2[i:i+2] for i in range(len(s2) - 1)]
+    return dice_coefficient(bigrams1, bigrams2)
+
+print(dice_str("программа", "програма"))  # ~0.93
