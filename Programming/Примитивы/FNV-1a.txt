@@ -1,0 +1,36 @@
+FNV-1a
+   FNV-1a – это быстрая некриптографическая хеш-функция с минимальным количеством коллизий, созданная для хеш-таблиц и контрольных сумм
+      Главная фишка версии 1a в порядке операций: сначала делается XOR с байтом данных, а затем умножение на специальное простое число (в классическом FNV-1 было наоборот). Это дает лучшее перемешивание битов
+      
+      Скрипт на Python:
+def fnv1a_32(data: bytes | str) -> int:
+    if isinstance(data, str):
+        data = data.encode('utf-8')
+        
+    # Стандартные константы для 32-битного FNV-1a
+    hash_val = 0x811c9dc5      # offset_basis (2166136261)
+    fnv_prime = 0x01000193     # FNV_prime (16777619)
+    
+    for byte in data:
+        hash_val ^= byte
+        hash_val = (hash_val * fnv_prime) & 0xffffffff  # обрезаем до 32 бит
+        
+    return hash_val
+    
+def fnv1a_64(data: bytes | str) -> int:
+    if isinstance(data, str):
+        data = data.encode('utf-8')
+        
+    hash_val = 0xcbf29ce484222325
+    fnv_prime = 0x100000001b3
+    
+    for byte in data:
+        hash_val ^= byte
+        hash_val = (hash_val * fnv_prime) & 0xffffffffffffffff
+        
+    return hash_val
+
+# Пример использования
+text = "hello"
+res = fnv1a_32(text)
+print(f"Хеш: {res} (hex: {res:08x})") # 4f9f2cab
