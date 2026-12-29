@@ -1,0 +1,55 @@
+Сеть Фейстеля
+   Сеть Фейстеля – это симметричная архитектура построения блочных шифров, в которой блок данных делится пополам, и на каждом раунде одна половина изменяется с помощью необратимой функции от второй половины и раундового ключа, после чего половины меняются местами
+       Главное преимущество схемы в том, что сама раундовая функция F не обязана быть обратимой (в ней можно использовать любые битовые сдвиги, умножения, хеши или нелинейные подстановки)
+       Для расшифрования используется абсолютно тот же алгоритм, только раундовые ключи подаются в обратном порядке
+       
+       Как работает:
+          1. Блок делится на левую (Lᵢ) и правую (Rᵢ) части
+          2. Новая левая часть становится равна старой правой: Lᵢ₊₁ = Rᵢ
+          3. Новая правая часть вычисляется через XOR старой левой части и результата функции F: R_ᵢ₊₁ = Lᵢ ⊕ F(Rᵢ, Kᵢ)
+          4. После последнего раунда половины обычно не меняют местами (или делают обратный перехлёст), чтобы операции шифрования и расшифрования были зеркальными
+       
+       Скрипт на Python:
+       
+import struct
+MASK32 = 0xFFFFFFFF
+
+def round_func(right: int, subkey: int) -> int:
+    # Необратимая раундовая функция (ARX-подобная: сложение, сдвиг, XOR)
+    x = (right + subkey) & MASK32
+    x = ((x << 5) | (x >> 27)) & MASK32
+    return (x ^ 0x9E3779B9) & MASK32
+
+def feistel_crypt(block: bytes, round_keys: list[int], decrypt: bool = False) -> bytes:
+    if len(block) != 8:
+        raise ValueError("Размер блока должен быть строго 8 байт (64 бита)")
+
+    # Разбиваем 8 байт на два 32-битных беззнаковых целых (big-endian)
+    left, right = struct.unpack(">II", block)
+    
+    # При расшифровании просто разворачиваем список раундовых ключей
+    keys = reversed(round_keys) if decrypt else round_keys
+
+    for k in keys:
+        new_left = right
+        new_right = left ^ round_func(right, k)
+        left, right = new_left, new_right
+
+    # Финальный обмен (right, left вместо left, right) делает алгоритм симметричным
+    return struct.pack(">II", right, left)
+
+# --- Пример использования ---
+if __name__ == "__main__":
+    # Генерация 8 простых раундовых ключей из 128-битного мастер-ключа
+    master_key = b"SuperSecretKey16"
+    k_parts = struct.unpack(">IIII", master_key)
+    round_keys = [(k_parts[i % 4] + i * 0x1234567) & MASK32 for i in range(8)]
+
+    plaintext = b"Hello_64"  # Ровно 8 байт
+    
+    encrypted = feistel_crypt(plaintext, round_keys, decrypt=False)
+    decrypted = feistel_crypt(encrypted, round_keys, decrypt=True)
+
+    print("Исходный текст :", plaintext)
+    print("Шифротекст (hex):", encrypted.hex())
+    print("Расшифровано   :", decrypted)
