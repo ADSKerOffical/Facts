@@ -1,0 +1,152 @@
+Argon2id
+   Argon2id – это современный алгоритм хеширования паролей и формирования ключей (KDF), победитель конкурса Password Hashing Competition (PHC) и золотой стандарт защиты паролей на сегодня (рекомендован OWASP)
+      Он является гибридом Argon2i и Argon2d
+      Для прогона реальных паролей в продакшене ее использовать медленно (чистый Python уступает C-расширениям в сотни раз), но для понимания внутренней механики, тестов и своих утилит — в самый раз
+      
+      Скрипт на Python:
+import hashlib
+import struct
+
+MASK64 = 0xFFFFFFFFFFFFFFFF
+
+def rotr64(x: int, n: int) -> int:
+    return ((x >> n) | (x << (64 - n))) & MASK64
+
+def blamka_g(v: list[int], a: int, b: int, c: int, d: int):
+    # Функция перемешивания BlaMka (модификация Blake2b с 32-битным умножением)
+    v[a] = (v[a] + v[b] + 2 * (v[a] & 0xFFFFFFFF) * (v[b] & 0xFFFFFFFF)) & MASK64
+    v[d] = rotr64(v[d] ^ v[a], 32)
+    v[c] = (v[c] + v[d] + 2 * (v[c] & 0xFFFFFFFF) * (v[d] & 0xFFFFFFFF)) & MASK64
+    v[b] = rotr64(v[b] ^ v[c], 24)
+    v[a] = (v[a] + v[b] + 2 * (v[a] & 0xFFFFFFFF) * (v[b] & 0xFFFFFFFF)) & MASK64
+    v[d] = rotr64(v[d] ^ v[a], 16)
+    v[c] = (v[c] + v[d] + 2 * (v[c] & 0xFFFFFFFF) * (v[d] & 0xFFFFFFFF)) & MASK64
+    v[b] = rotr64(v[b] ^ v[c], 63)
+
+def permute(v: list[int]):
+    for i in range(0, 16, 2):
+        blamka_g(v, i, i + 1, (i + 2) % 16, (i + 3) % 16)
+
+def compress(x: bytes, y: bytes) -> bytes:
+    # Сжатие двух 1024-байтных блоков в один (алгоритм G из RFC 9106)
+    r = bytes(a ^ b for a, b in zip(x, y))
+    q = list(struct.unpack("<128Q", r))
+    
+    # Перемешивание строк (8 групп по 16 слов)
+    for i in range(8):
+        row = q[i * 16 : (i + 1) * 16]
+        blamka_g(row, 0, 4, 8, 12); blamka_g(row, 1, 5, 9, 13)
+        blamka_g(row, 2, 6, 10, 14); blamka_g(row, 3, 7, 11, 15)
+        blamka_g(row, 0, 5, 10, 15); blamka_g(row, 1, 6, 11, 12)
+        blamka_g(row, 2, 7, 8, 13); blamka_g(row, 3, 4, 9, 14)
+        q[i * 16 : (i + 1) * 16] = row
+
+    # Перемешивание столбцов
+    for i in range(8):
+        col = [q[j * 16 + i * 2] for j in range(8)] + [q[j * 16 + i * 2 + 1] for j in range(8)]
+        blamka_g(col, 0, 4, 8, 12); blamka_g(col, 1, 5, 9, 13)
+        blamka_g(col, 2, 6, 10, 14); blamka_g(col, 3, 7, 11, 15)
+        blamka_g(col, 0, 5, 10, 15); blamka_g(col, 1, 6, 11, 12)
+        blamka_g(col, 2, 7, 8, 13); blamka_g(col, 3, 4, 9, 14)
+        for j in range(8):
+            q[j * 16 + i * 2] = col[j]
+            q[j * 16 + i * 2 + 1] = col[j + 8]
+
+    z = struct.pack("<128Q", *q)
+    return bytes(a ^ b for a, b in zip(r, z))
+
+def h_prime(data: bytes, out_len: int) -> bytes:
+    # Функция переменного вывода H' на базе Blake2b
+    payload = struct.pack("<I", out_len) + data
+    if out_len <= 64:
+        return hashlib.blake2b(payload, digest_size=out_len).digest()
+    
+    v = hashlib.blake2b(payload, digest_size=64).digest()
+    out = bytearray(v[:32])
+    while len(out) + 64 < out_len:
+        v = hashlib.blake2b(v, digest_size=64).digest()
+        out.extend(v[:32])
+    v = hashlib.blake2b(v, digest_size=out_len - len(out)).digest()
+    out.extend(v)
+    return bytes(out)
+
+def argon2id(password: bytes, salt: bytes, t: int = 2, m_kb: int = 64, p: int = 1, hash_len: int = 32) -> bytes:
+    """
+    t: число проходов (итераций)
+    m_kb: объем памяти в Килобайтах (минимум 8 * p)
+    p: параллелизм (число линий/lanes)
+    """
+    # 1. Начальный хеш H0 (64 байта)
+    # Тип 2 = Argon2id, версия 0x13 (19)
+    h0_input = (
+        struct.pack("<IIIIII", p, hash_len, m_kb, t, 0x13, 2) +
+        struct.pack("<I", len(password)) + password +
+        struct.pack("<I", len(salt)) + salt +
+        struct.pack("<II", 0, 0) # без секрета (pepper) и доп. данных
+    )
+    h0 = hashlib.blake2b(h0_input, digest_size=64).digest()
+
+    # 2. Разметка памяти (блоки по 1024 байта)
+    blocks_count = (m_kb // (4 * p)) * (4 * p)
+    lane_len = blocks_count // p
+    seg_len = lane_len // 4
+    mem = [[b"\x00" * 1024 for _ in range(lane_len)] for _ in range(p)]
+
+    for lane in range(p):
+        mem[lane][0] = h_prime(h0 + struct.pack("<II", 0, lane), 1024)
+        mem[lane][1] = h_prime(h0 + struct.pack("<II", 1, lane), 1024)
+
+    # 3. Заполнение памяти (4 сегмента за проход)
+    for r in range(t):
+        for s in range(4):
+            # Гибридная логика Argon2id:
+            # На первом проходе (r == 0) в первой половине (s < 2) используем Argon2i (независимые адреса)
+            data_independent = (r == 0 and s < 2)
+            addr_block = None
+            addr_counter = 0
+
+            for lane in range(p):
+                start = 2 if (r == 0 and s == 0) else 0
+                for idx in range(start, seg_len):
+                    j = s * seg_len + idx
+                    prev_j = (j - 1) % lane_len
+                    prev_block = mem[lane][prev_j]
+
+                    if data_independent:
+                        if idx % 128 == 0 or addr_block is None:
+                            addr_counter += 1
+                            seed = struct.pack("<7Q", r, lane, s, blocks_count, t, 2, addr_counter) + b"\x00" * 968
+                            addr_block = compress(compress(b"\x00" * 1024, seed), b"\x00" * 1024)
+                        j1, j2 = struct.unpack_from("<II", addr_block, (idx % 128) * 8)
+                    else:
+                        # Режим Argon2d: адреса берутся прямо из предыдущего блока памяти
+                        j1, j2 = struct.unpack_from("<II", prev_block, 0)
+
+                    ref_lane = lane if (r == 0 and s == 0) else (j2 % p)
+                    
+                    # Вычисление длины доступной области для ссылки
+                    if r == 0:
+                        area = (s * seg_len + idx - 1) if ref_lane == lane else (s * seg_len - (1 if idx == 0 else 0))
+                    else:
+                        area = (lane_len - seg_len + idx - 1) if ref_lane == lane else (lane_len - seg_len - (1 if idx == 0 else 0))
+
+                    # Неравномерное распределение (чем ближе к текущему блоку, тем выше шанс выборки)
+                    rel_pos = (j1 * j1) >> 32
+                    rel_pos = area - 1 - ((area * rel_pos) >> 32)
+                    start_pos = 0 if (r == 0 or s == 3) else (s + 1) * seg_len
+                    ref_j = (start_pos + rel_pos) % lane_len
+
+                    new_block = compress(prev_block, mem[ref_lane][ref_j])
+                    mem[lane][j] = new_block if r == 0 else bytes(a ^ b for a, b in zip(mem[lane][j], new_block))
+
+    # 4. Финализация: XOR последних блоков всех линий и прогон через H'
+    final_block = mem[0][-1]
+    for lane in range(1, p):
+        final_block = bytes(a ^ b for a, b in zip(final_block, mem[lane][-1]))
+
+    return h_prime(final_block, hash_len)
+
+# Проверка работы
+if __name__ == "__main__":
+    dk = argon2id(b"my_secret_password", b"somesalt12345678", t=2, m_kb=32, p=1)
+    print("Argon2id hex:", dk.hex())
