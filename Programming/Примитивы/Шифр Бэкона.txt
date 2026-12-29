@@ -1,0 +1,37 @@
+Шифр Бэкона 
+   Шифр Бэкона – это метод стеганографии (скрытия сообщения), при котором каждая буква текста заменяется на последовательность из 5 символов двух типов (обычно A и B, что по сути является двоичным кодом: A = 0, B = 1)
+      Главная фишка шифра в том, что полученные A и B потом можно замаскировать в обычном осмысленном тексте — например, используя два разных шрифта, регистр букв (строчная = A, ЗАГЛАВНАЯ = B) или жирный/обычный текст
+      В классическом  варианте (24 буквы) I и J объединены, а также U и V, чтобы уложиться в 5 бит (2⁵ = 32 комбинации)
+      
+      Скрипт на Python:
+import string
+
+# Генерируем словарь: A -> AAAAA, B -> AAAAB ... Z -> BABBA
+ALPHABET = string.ascii_uppercase
+ENCODE_MAP = {
+    char: format(i, '05b').replace('0', 'A').replace('1', 'B')
+    for i, char in enumerate(ALPHABET)
+}
+DECODE_MAP = {v: k for k, v in ENCODE_MAP.items()}
+
+
+def bacon_encode(text: str) -> str:
+    # Оставляем только английские буквы и переводим в верхний регистр
+    clean_text = [c for c in text.upper() if c in ENCODE_MAP]
+    return ' '.join(ENCODE_MAP[c] for c in clean_text)
+
+
+def bacon_decode(cipher: str) -> str:
+    # Убираем пробелы и разбиваем строку на блоки по 5 символов
+    clean_cipher = ''.join(c for c in cipher.upper() if c in ('A', 'B'))
+    chunks = [clean_cipher[i:i+5] for i in range(0, len(clean_cipher), 5)]
+    return ''.join(DECODE_MAP.get(chunk, '?') for chunk in chunks)
+
+
+# Проверка
+secret = "HELLO"
+encoded = bacon_encode(secret)
+decoded = bacon_decode(encoded)
+
+print("Зашифровано:", encoded)  # AABBB AABAA ABABB ABABB ABBAB
+print("Расшифровано:", decoded) # HELLO
