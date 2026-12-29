@@ -1,0 +1,123 @@
+AES
+   AES – это стандарт симметричного блочного шифрования (один и тот же ключ используется для шифрования и расшифровки)
+      Он разбивает данные на блоки по 128 бит (16 байт) и пропускает их через несколько раундов перестановок и замен с использованием ключа длиной 128, 192 или 256 бит (10, 12 или 14 раундов соответственно)
+      Нюанс: функция принимает строго 16 байт. Для строк произвольной длины используют дополнение (например, PKCS#7) и режимы шифрования вроде CBC или CTR, чтобы одинаковые блоки текста не превращались в одинаковый шифротекст
+         
+      Как работает:
+         Блок из 16 байт представляется в виде матрицы 4 × 4 (State) и проходит 4 шага:
+             SubBytes: каждый байт заменяется на другой по фиксированной таблице (S-box) для нелинейности
+             ShiftRows: строки матрицы циклически сдвигаются влево (0-я на 0, 1-я на 1, 2-я на 2, 3-я на 3 байта)
+             MixColumns: столбцы перемешиваются через умножение в поле Галуа GF(2⁸) (в последнем раунде пропускается)
+             AddRoundKey: матрица побитово складывается (XOR) с раундовым ключом
+      
+      Скрипт на Python:
+      
+def gmul(a, b):
+    p = 0
+    for _ in range(8):
+        if b & 1:
+            p ^= a
+        hi = a & 0x80
+        a = (a << 1) & 0xFF
+        if hi:
+            a ^= 0x1B
+        b >>= 1
+    return p
+
+def make_sbox():
+    sbox = [0] * 256
+    p = q = 1
+    for _ in range(255):
+        p = p ^ (p << 1) ^ (0x1B if p & 0x80 else 0)
+        p &= 0xFF
+        q ^= q << 1
+        q ^= q << 2
+        q ^= q << 4
+        if q & 0x80:
+            q ^= 0x09
+        q &= 0xFF
+        x = q ^ ((q << 1) | (q >> 7)) ^ ((q << 2) | (q >> 6)) ^ ((q << 3) | (q >> 5)) ^ ((q << 4) | (q >> 4))
+        sbox[p] = (x ^ 0x63) & 0xFF
+    sbox[0] = 0x63
+    return sbox
+
+SBOX = make_sbox()
+INV_SBOX = [SBOX.index(i) for i in range(256)]
+RCON = [0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1B, 0x36]
+
+def expand_key(key: bytes) -> list[list[int]]:
+    w = [list(key[i:i+4]) for i in range(0, 16, 4)]
+    for i in range(4, 44):
+        temp = list(w[i - 1])
+        if i % 4 == 0:
+            temp = [SBOX[b] for b in temp[1:] + temp[:1]]
+            temp[0] ^= RCON[i // 4 - 1]
+        w.append([w[i - 4][j] ^ temp[j] for j in range(4)])
+    return [sum(w[i:i+4], []) for i in range(0, 44, 4)]
+
+def mix_columns(s):
+    for i in range(0, 16, 4):
+        a0, a1, a2, a3 = s[i:i+4]
+        s[i]   = gmul(a0, 2) ^ gmul(a1, 3) ^ a2 ^ a3
+        s[i+1] = a0 ^ gmul(a1, 2) ^ gmul(a2, 3) ^ a3
+        s[i+2] = a0 ^ a1 ^ gmul(a2, 2) ^ gmul(a3, 3)
+        s[i+3] = gmul(a0, 3) ^ a1 ^ a2 ^ gmul(a3, 2)
+
+def inv_mix_columns(s):
+    for i in range(0, 16, 4):
+        a0, a1, a2, a3 = s[i:i+4]
+        s[i]   = gmul(a0, 14) ^ gmul(a1, 11) ^ gmul(a2, 13) ^ gmul(a3, 9)
+        s[i+1] = gmul(a0, 9)  ^ gmul(a1, 14) ^ gmul(a2, 11) ^ gmul(a3, 13)
+        s[i+2] = gmul(a0, 13) ^ gmul(a1, 9)  ^ gmul(a2, 14) ^ gmul(a3, 11)
+        s[i+3] = gmul(a0, 11) ^ gmul(a1, 13) ^ gmul(a2, 9)  ^ gmul(a3, 14)
+
+def aes_encrypt_block(block: bytes, key: bytes) -> bytes:
+    state = list(block)
+    keys = expand_key(key)
+    
+    state = [b ^ k for b, k in zip(state, keys[0])]
+    
+    for r in range(1, 11):
+        state = [SBOX[b] for b in state]
+        state = [
+            state[0],  state[5],  state[10], state[15],
+            state[4],  state[9],  state[14], state[3],
+            state[8],  state[13], state[2],  state[7],
+            state[12], state[1],  state[6],  state[11]
+        ]
+        if r < 10:
+            mix_columns(state)
+        state = [b ^ k for b, k in zip(state, keys[r])]
+        
+    return bytes(state)
+
+def aes_decrypt_block(block: bytes, key: bytes) -> bytes:
+    state = list(block)
+    keys = expand_key(key)
+    
+    state = [b ^ k for b, k in zip(state, keys[10])]
+    
+    for r in range(9, -1, -1):
+        # InvShiftRows (сдвиг строк вправо)
+        state = [
+            state[0],  state[13], state[10], state[7],
+            state[4],  state[1],  state[14], state[11],
+            state[8],  state[5],  state[2],  state[15],
+            state[12], state[9],  state[6],  state[3]
+        ]
+        state = [INV_SBOX[b] for b in state]
+        state = [b ^ k for b, k in zip(state, keys[r])]
+        if r > 0:
+            inv_mix_columns(state)
+            
+    return bytes(state)
+
+# Проверка
+key = bytes.fromhex("2b7e151628aed2a6abf7158809cf4f3c")
+msg = b"Secret 16 bytes!" # Строго 16 байт
+
+enc = aes_encrypt_block(msg, key)
+dec = aes_decrypt_block(enc, key)
+
+print("Зашифровано:", enc.hex())
+print("Расшифровано:", dec.decode())
