@@ -1,7 +1,53 @@
 Z85
-   Z85 – это схема кодирования бинарных данных в печатные ASCII‑символы. Это не шифр и не хеш, а способ представить любые байты (например, ключи, подписи) в виде текста, который удобно копировать, вставлять и передавать в протоколах
-      Z85 берёт 4 байта (32 бита) и превращает их в 5 символов из набора из 85 печатных символов. Коэффициент расширения — 1.25: на каждые 4 входных байта приходится 5 выходных символов
-      Его алфавит представляет собой: 0-9, A-Z, a-z плюс несколько спецсимволов (всего 85 знаков)
-      
-      Для кодирования байтов нужно чтобы длина была кратна 4. Пример:
-         Hello wolrd ! → nm!QNzY*mxA~=nf
+  Z85 – это формат кодирования бинарных данных в печатный текст, разработанный в рамках проекта ZeroMQ (спецификация RFC 32)
+     Он представляет каждые 4 байта (32 бита) в виде 5 символов из специального алфавита длиной 85 символов
+     
+     Скрипт на Python:
+import struct
+
+Z85_CHARS = (
+    "0123456789"
+    "abcdefghijklmnopqrstuvwxyz"
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    ".-:+=^!/*?&<>()[]{}@%$#"
+)
+Z85_MAP = {ch: i for i, ch in enumerate(Z85_CHARS)}
+
+
+def z85_encode(data: bytes) -> str:
+    if len(data) % 4 != 0:
+        raise ValueError("Длина данных для Z85 должна быть кратна 4 байтам")
+
+    out = []
+    # Читаем по 4 байта как беззнаковое 32-битное число (Big-Endian)
+    for (value,) in struct.iter_unpack(">I", data):
+        chunk = [""] * 5
+        for i in range(4, -1, -1):
+            chunk[i] = Z85_CHARS[value % 85]
+            value //= 85
+        out.append("".join(chunk))
+
+    return "".join(out)
+
+
+def z85_decode(text: str) -> bytes:
+    if len(text) % 5 != 0:
+        raise ValueError("Длина строки Z85 должна быть кратна 5 символам")
+
+    out = bytearray()
+    for i in range(0, len(text), 5):
+        value = 0
+        for ch in text[i : i + 5]:
+            value = value * 85 + Z85_MAP[ch]
+        out.extend(struct.pack(">I", value))
+
+    return bytes(out)
+
+
+# Проверка на тестовом векторе из спецификации ZeroMQ
+raw = b"\x86\x4f\xd2\x6f\xb5\x59\xf7\x5b"
+encoded = z85_encode(raw)
+decoded = z85_decode(encoded)
+
+print("Encoded:", encoded)  # HelloWorld
+print("Decoded:", decoded == raw)  # True
